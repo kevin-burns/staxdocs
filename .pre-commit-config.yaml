@@ -41,6 +41,10 @@ repos:
         exclude: (^|/)testdata/
       - id: end-of-file-fixer
         exclude: (^|/)testdata/
+      # LF only: the goldens are byte-exact and .gitattributes pins eol=lf on checkout; this
+      # stops a CRLF file from being committed in the first place (testdata included).
+      - id: mixed-line-ending
+        args: [--fix=lf]
 
   # Secrets in the diff: ~160 token patterns that detect-private-key does not cover.
   # Staged changes only; full history is a CI job.
