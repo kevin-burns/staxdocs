@@ -61,10 +61,11 @@ type Stored struct {
 // failure of that one page, never of the run (contract §4.3).
 var ErrUnsafePath = errors.New("unsafe page path")
 
-// Crawl is the state of the last `index` run: Complete means it ran to the end. Langs are
-// the languages it covers, sorted; the index of a language is complete only when the last
-// crawl ran to the end and covers it (contract §7.3). A stored crawl without langs (a cache
-// from before they were recorded) covers none.
+// Crawl is the state of the last `index` run: Complete means it ran to the end (an
+// unfinished one is resumed). Langs are the languages whose latest crawl ran to the end,
+// sorted: a crawl removes its own languages when it starts and adds them back when it
+// completes, so it never touches the others (contract §7.3). A stored crawl without langs
+// (a cache from before they were recorded) has none.
 type Crawl struct {
 	Started  string
 	Complete bool

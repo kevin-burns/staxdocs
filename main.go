@@ -30,8 +30,9 @@ func main() {
 	os.Exit(code)
 }
 
-// open is the real Library: the on-disk store and the polite HTTP fetcher.
-func open(cache string, emit lookup.Emit) (*lookup.Library, func() error, error) {
+// open is the real Library: the on-disk store and the polite HTTP fetcher, whose idle
+// connection pool is sized to the --workers value (0: the default).
+func open(cache string, workers int, emit lookup.Emit) (*lookup.Library, func() error, error) {
 	if cache == "" {
 		root, err := store.DefaultRoot()
 		if err != nil {
@@ -43,8 +44,8 @@ func open(cache string, emit lookup.Emit) (*lookup.Library, func() error, error)
 	if err != nil {
 		return nil, nil, err
 	}
-	f := fetch.New(fetch.Options{UserAgent: fetch.UserAgent(version.Version), Emit: emit})
-	return lookup.New(st, f, lookup.Options{Emit: emit}), st.Close, nil
+	f := fetch.New(fetch.Options{UserAgent: fetch.UserAgent(version.Version), Workers: workers, Emit: emit})
+	return lookup.New(st, f, lookup.Options{Workers: workers, Emit: emit}), st.Close, nil
 }
 
 func isTerminal(f *os.File) bool {

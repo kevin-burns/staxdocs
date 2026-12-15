@@ -226,10 +226,10 @@ class Library:
         stored = {s.page.url: s for s in self.store.all(lang)}
         indexed_paths = {urllib.parse.urlsplit(u).path for u in stored}
         crawl = self.store.crawl()
-        # Complete = the last crawl ran to the end and covers this lang. Not "every page
+        # Complete = the latest crawl that covered this lang ran to the end. Not "every page
         # stored": a sitemap page that 404s for good would otherwise keep the index partial
         # for ever.
-        complete = bool(crawl and crawl.complete and lang in crawl.langs)
+        complete = bool(crawl and lang in crawl.langs)
         if not complete:
             missing = [e for e in entries if e.path not in indexed_paths]
             for entry in index.rank_slugs(query, missing, lang, deep):
@@ -269,9 +269,9 @@ class Library:
         crawl = self.store.crawl()
         resuming = crawl is not None and not crawl.complete
         started = crawl.started if resuming else self._stamp()
-        covered = sorted(set(langs))
-        if not resuming:
-            self.store.put_crawl(Crawl(started, False, covered))
+        # The languages of this run are being rebuilt: partial until it ends (contract §7.3).
+        kept = set(crawl.langs) - set(langs) if crawl else set()
+        self.store.put_crawl(Crawl(started, False, sorted(kept)))
         cat = self.catalogue(refresh=not resuming)
         entries = [e for e in cat.entries if e.lang in langs]
         todo: list[tuple[CatalogueEntry, Stored | None]] = []
@@ -319,7 +319,9 @@ class Library:
                         "eta_seconds": eta,
                     }
                 )
-        self.store.put_crawl(Crawl(started, True, covered))  # ran to the end; failures are in the result
+        self.store.put_crawl(
+            Crawl(started, True, sorted(kept | set(langs)))
+        )  # ran to the end; failures are in the result
         skipped = sum(1 for path in cat.excluded if catalogue.lang_of(path) in langs)
         return IndexResult(
             langs,

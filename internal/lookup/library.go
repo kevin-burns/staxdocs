@@ -309,10 +309,10 @@ func (l *Library) Find(ctx context.Context, query, lang string, limit int) (cont
 	if err != nil {
 		return contract.FindResult{}, err
 	}
-	// Complete = the last crawl ran to the end and covers lang (§7.3). Not "every page
+	// Complete = the latest crawl that covered lang ran to the end (§7.3). Not "every page
 	// stored": a sitemap page that 404s for good would otherwise keep the index partial for
 	// ever.
-	complete := crawl != nil && crawl.Complete && contains(crawl.Langs, lang)
+	complete := crawl != nil && contains(crawl.Langs, lang)
 	var ix *index.Index
 	if complete {
 		if ix, err = l.completeIndex(lang); err != nil {

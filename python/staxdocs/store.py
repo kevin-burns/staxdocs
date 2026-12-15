@@ -51,8 +51,9 @@ class UnsafePath(ValueError):
 class Crawl:
     started: str
     complete: bool
-    # Languages the crawl covers, sorted. A crawl.json from before they were recorded has
-    # none: it covers no language (contract §7.3).
+    # Languages whose latest crawl ran to the end, sorted. A crawl removes its own languages
+    # when it starts and adds them when it completes. A crawl.json from before they were
+    # recorded has none (contract §7.3).
     langs: list[str] = dataclasses.field(default_factory=list)
 
 

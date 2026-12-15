@@ -628,15 +628,64 @@ func TestCrawlRecordsSortedLangs(t *testing.T) {
 	}
 }
 
-// An interrupted --all crawl finished with one --lang covers that lang only.
-func TestResumedCrawlCoversTheLangsOfTheRunThatFinishedIt(t *testing.T) {
-	f := newFixture(t)
-	if err := f.store.PutCrawl(Crawl{Started: "2026-12-15T09:00:00+00:00", Langs: []string{"de", "en"}}); err != nil {
-		t.Fatal(err)
+// completeLangs is what Find reports for en and de: which languages have a complete index.
+func completeLangs(t *testing.T, f *fixture) map[string]bool {
+	t.Helper()
+	return map[string]bool{
+		"en": must(f.lib.Find(ctx, "rotate", "en", 1))(t).Index.Complete,
+		"de": must(f.lib.Find(ctx, "Schlüssel", "de", 1))(t).Index.Complete,
 	}
+}
+
+// interrupt makes the next crawl stop part way: its first page write fails.
+func interrupt(t *testing.T, f *fixture, langs ...string) {
+	t.Helper()
+	f.store.putErr = errors.New("disk full")
+	if _, err := f.lib.BuildIndex(ctx, langs, 1); err == nil {
+		t.Fatalf("crawl of %v ran to the end, want it interrupted", langs)
+	}
+	f.store.putErr = nil
+}
+
+// A lang is complete when the latest crawl that covered it ran to the end (§7.3).
+func TestIndexEnThenDeLeavesBothComplete(t *testing.T) {
+	f := newFixture(t)
 	must(f.lib.BuildIndex(ctx, []string{"en"}, 1))(t)
-	if must(f.lib.Find(ctx, "Schlüssel", "de", 1))(t).Index.Complete {
-		t.Error("de complete after the resume only indexed en")
+	must(f.lib.BuildIndex(ctx, []string{"de"}, 1))(t)
+	if got := completeLangs(t, f); !got["en"] || !got["de"] {
+		t.Errorf("complete %v, want en and de", got)
+	}
+	if cr := must(f.store.Crawl())(t); !reflect.DeepEqual(cr.Langs, []string{"de", "en"}) {
+		t.Errorf("crawl langs %v, want [de en]", cr.Langs)
+	}
+}
+
+func TestInterruptedDeLeavesCompleteEnComplete(t *testing.T) {
+	f := newFixture(t)
+	must(f.lib.BuildIndex(ctx, []string{"en"}, 1))(t)
+	interrupt(t, f, "de")
+	if got := completeLangs(t, f); !got["en"] || got["de"] {
+		t.Errorf("complete %v, want en only", got)
+	}
+}
+
+func TestInterruptedEnAfterAllLeavesDeComplete(t *testing.T) {
+	f := newFixture(t)
+	must(f.lib.BuildIndex(ctx, []string{"en", "de"}, 1))(t)
+	interrupt(t, f, "en")
+	if got := completeLangs(t, f); got["en"] || !got["de"] {
+		t.Errorf("complete %v, want de only", got)
+	}
+}
+
+// The interrupted crawl resumes, and finishing it makes its lang complete again.
+func TestResumedCrawlCompletesItsLang(t *testing.T) {
+	f := newFixture(t)
+	must(f.lib.BuildIndex(ctx, []string{"en"}, 1))(t)
+	interrupt(t, f, "de")
+	must(f.lib.BuildIndex(ctx, []string{"de"}, 1))(t)
+	if got := completeLangs(t, f); !got["en"] || !got["de"] {
+		t.Errorf("complete %v, want en and de", got)
 	}
 }
 

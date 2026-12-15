@@ -270,13 +270,22 @@ not yet stored, ranked by how many query tokens their path tokens (§7.2) contai
 fewer path tokens, then by path. The top 5 with at least one match are fetched.
 
 The index of a language is **complete** (`index.complete: true`, no `partial-index` event,
-nothing fetched on demand) only when the last `index` run ran to the end **and covered that
-language**. The cache records this in `crawl.json` as `{"started", "complete", "langs"}`;
-`langs` is the sorted, duplicate-free list of languages that run covered. A crawl
-interrupted and resumed with other languages is finished for the languages of the run that
-finished it. A `crawl.json` without `langs` (a cache written before they were recorded)
-counts as complete for none. So after `index --lang en`, `find --lang de` is partial, and
-says so.
+nothing fetched on demand) only when the **latest `index` run that covered that language
+ran to the end**. The cache records this in `crawl.json` as `{"started", "complete",
+"langs"}`:
+
+- `langs` is the sorted, duplicate-free list of the languages whose latest crawl ran to the
+  end. These are the complete languages, and the only thing `find` reads.
+- `complete` says whether the latest run ran to the end. It decides only whether the next
+  run resumes an interrupted crawl (the same `started`, no page fetched twice).
+- When a run for languages L starts, it removes L from `langs` and keeps the others. The
+  languages of L are being rebuilt, so an interrupted run leaves them partial. When the run
+  ends, it adds L to `langs`.
+- A run never changes the completeness of a language it did not cover. After `index --lang
+  en` then `index --lang de`, both are complete. After `index --all` then an interrupted
+  `index --lang en`, `de` is still complete and `en` is partial.
+- A `crawl.json` without `langs` (a cache written before they were recorded) has no
+  complete language. After `index --lang en`, `find --lang de` is partial, and says so.
 
 `find` ranks the pages as stored when it runs. An implementation may keep a prebuilt index
 as an optimisation, but it must give the same result: pages are keyed by `page.url` (two

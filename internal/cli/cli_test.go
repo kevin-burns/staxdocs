@@ -69,12 +69,13 @@ func (f *siteFetcher) Get(ctx context.Context, url string, v *lookup.Validators)
 // env is the Python tests' `library` fixture: one cache directory and fetcher shared by
 // every run of a test, the clock fixed at 2026-12-15T09:00:00Z, monotonic time standing still.
 type env struct {
-	t      *testing.T
-	dir    string
-	site   *siteFetcher
-	caches []string // the cache argument of every Open
-	tty    bool
-	quiet  bool // the Library's events are dropped, as test_cli.py's library.emit = no-op
+	t       *testing.T
+	dir     string
+	site    *siteFetcher
+	caches  []string // the cache argument of every Open
+	workers []int    // the workers argument of every Open
+	tty     bool
+	quiet   bool // the Library's events are dropped, as test_cli.py's library.emit = no-op
 }
 
 func newEnv(t *testing.T) *env {
@@ -82,8 +83,9 @@ func newEnv(t *testing.T) *env {
 }
 
 func (e *env) deps() Deps {
-	return Deps{StderrTTY: e.tty, Open: func(cache string, emit lookup.Emit) (*lookup.Library, func() error, error) {
+	return Deps{StderrTTY: e.tty, Open: func(cache string, workers int, emit lookup.Emit) (*lookup.Library, func() error, error) {
 		e.caches = append(e.caches, cache)
+		e.workers = append(e.workers, workers)
 		st, err := store.Open(e.dir)
 		if err != nil {
 			return nil, nil, err
@@ -333,7 +335,7 @@ func TestInterruptedRunExits130(t *testing.T) {
 
 func TestOpenFailureExits2(t *testing.T) {
 	var out, errb bytes.Buffer
-	deps := Deps{Open: func(string, lookup.Emit) (*lookup.Library, func() error, error) {
+	deps := Deps{Open: func(string, int, lookup.Emit) (*lookup.Library, func() error, error) {
 		return nil, nil, errors.New("mkdir /nope: permission denied")
 	}}
 	code := Run(context.Background(), []string{"get", enPath}, &out, &errb, deps)
@@ -356,6 +358,24 @@ func TestCacheFlagReachesOpen(t *testing.T) {
 		e.run(c.argv...)
 		if len(e.caches) != 1 || e.caches[0] != c.want {
 			t.Errorf("%v: Open got %q, want %q", c.argv, e.caches, c.want)
+		}
+	}
+}
+
+func TestWorkersFlagReachesOpen(t *testing.T) {
+	cases := []struct {
+		argv []string
+		want int
+	}{
+		{[]string{"index", "--workers", "7"}, 7},
+		{[]string{"index"}, defaultWorkers},
+		{[]string{"find", "x"}, 0}, // only `index` takes --workers
+	}
+	for _, c := range cases {
+		e := newEnv(t)
+		e.run(c.argv...)
+		if len(e.workers) != 1 || e.workers[0] != c.want {
+			t.Errorf("%v: Open got workers %v, want %d", c.argv, e.workers, c.want)
 		}
 	}
 }

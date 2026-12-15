@@ -30,9 +30,11 @@ const defaultWorkers = lookup.DefaultWorkers
 // Deps is the outside world of a run, so that tests can build the Library on fakes.
 type Deps struct {
 	// Open builds the Library for one run over the cache directory cache ("" means the
-	// platform default), sending its events, and its fetcher's, to emit. release, if not
+	// platform default), sending its events, and its fetcher's, to emit. workers is how
+	// many requests the command makes at once (the --workers value; 0 when the command
+	// takes none), so the fetcher can size its connection pool to match. release, if not
 	// nil, is called once the command has run, before its output is written.
-	Open func(cache string, emit lookup.Emit) (lib *lookup.Library, release func() error, err error)
+	Open func(cache string, workers int, emit lookup.Emit) (lib *lookup.Library, release func() error, err error)
 	// StderrTTY: stderr is a terminal, so progress redraws one line in place.
 	StderrTTY bool
 }
@@ -51,7 +53,7 @@ func Run(ctx context.Context, argv []string, stdout, stderr io.Writer, deps Deps
 		return written(stdout, out, nil)
 	}
 	em := newEmitter(stderr, a.json, deps.StderrTTY)
-	lib, release, err := deps.Open(a.cache, em.emit)
+	lib, release, err := deps.Open(a.cache, a.workers, em.emit)
 	if err != nil {
 		em.emit(lookup.Event{Type: "error", Message: err.Error()})
 		return ExitFail

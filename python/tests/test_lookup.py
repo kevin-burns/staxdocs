@@ -150,12 +150,50 @@ def test_crawl_records_sorted_langs_once(library):
     assert library.store.crawl().langs == ["de", "en"]
 
 
-def test_resumed_crawl_covers_the_langs_of_the_run_that_finished_it(library):
-    from staxdocs.store import Crawl
+def _complete_langs(library):
+    return {
+        "en": library.find("rotate", "en", limit=1).index.complete,
+        "de": library.find("Schlüssel", "de", limit=1).index.complete,
+    }
 
-    library.store.put_crawl(Crawl("2026-12-15T09:00:00+00:00", False, ["de", "en"]))
+
+def _interrupt(library, monkeypatch, langs):
+    """Run a crawl that stops part way: its first page write fails."""
+
+    def boom(*_args, **_kwargs):
+        raise OSError("disk full")
+
+    with monkeypatch.context() as m:
+        m.setattr(library.store, "put", boom)
+        with pytest.raises(OSError, match="disk full"):
+            library.build_index(langs, workers=1)
+
+
+# A lang is complete when the latest crawl that covered it ran to the end (contract 7.3).
+def test_index_en_then_de_leaves_both_complete(library):
     library.build_index(["en"], workers=1)
-    assert library.find("Schlüssel", "de", limit=1).index.complete is False
+    library.build_index(["de"], workers=1)
+    assert _complete_langs(library) == {"en": True, "de": True}
+    assert library.store.crawl().langs == ["de", "en"]
+
+
+def test_interrupted_de_leaves_complete_en_complete(library, monkeypatch):
+    library.build_index(["en"], workers=1)
+    _interrupt(library, monkeypatch, ["de"])
+    assert _complete_langs(library) == {"en": True, "de": False}
+
+
+def test_interrupted_en_after_all_leaves_de_complete(library, monkeypatch):
+    library.build_index(["en", "de"], workers=1)
+    _interrupt(library, monkeypatch, ["en"])
+    assert _complete_langs(library) == {"en": False, "de": True}
+
+
+def test_resumed_crawl_completes_its_lang(library, monkeypatch):
+    library.build_index(["en"], workers=1)
+    _interrupt(library, monkeypatch, ["de"])
+    library.build_index(["de"], workers=1)
+    assert _complete_langs(library) == {"en": True, "de": True}
 
 
 def test_a_complete_crawl_without_langs_is_not_complete(library):

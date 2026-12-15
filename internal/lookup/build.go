@@ -48,9 +48,15 @@ func (l *Library) BuildIndex(ctx context.Context, langs []string, workers int) (
 	}
 	resuming := crawl != nil && !crawl.Complete
 	started := l.stamp()
+	var kept []string // the languages whose latest crawl completed, minus those rebuilt now
+	if crawl != nil {
+		kept = slices.DeleteFunc(slices.Clone(crawl.Langs), func(lang string) bool { return slices.Contains(langs, lang) })
+	}
 	if resuming {
 		started = crawl.Started
-	} else if err := l.store.PutCrawl(Crawl{Started: started, Langs: sortedLangs(langs)}); err != nil {
+	}
+	// The languages of this run are being rebuilt: partial until it ends (contract §7.3).
+	if err := l.store.PutCrawl(Crawl{Started: started, Langs: sortedLangs(kept)}); err != nil {
 		return contract.IndexResult{}, err
 	}
 	cat, err := l.Catalogue(ctx, !resuming)
@@ -127,7 +133,7 @@ func (l *Library) BuildIndex(ctx context.Context, langs []string, workers int) (
 	}
 	// Ran to the end; failures are in the result. Marked after the indexes are stored, so a
 	// complete crawl always has them.
-	if err := l.store.PutCrawl(Crawl{Started: started, Complete: true, Langs: sortedLangs(langs)}); err != nil {
+	if err := l.store.PutCrawl(Crawl{Started: started, Complete: true, Langs: sortedLangs(append(kept, langs...))}); err != nil {
 		return contract.IndexResult{}, err
 	}
 	for _, path := range cat.Excluded {

@@ -1,7 +1,7 @@
 version: 2
 project_name: staxdocs
 
-# GoReleaser pipeline for staxdocs, shape copied from c7search and li-assist.
+# GoReleaser pipeline for staxdocs.
 # Fires on a vX.Y.Z tag push through .github/workflows/release.yml.
 
 before:
@@ -41,17 +41,16 @@ checksum:
   algorithm: sha256
 
 release:
-  # As li-assist: a tag push builds a DRAFT release, published by hand after review.
+  # A tag push builds a DRAFT release, published by hand after review.
   draft: true
 
-# Generates Casks/staxdocs.rb for the tap. c7search and li-assist have no cask stanza yet
-# (li-assist says "deferred until the tap repo exists"), so there is no token variable to
-# copy. skip_upload keeps the cask in dist/ only. To publish it, see packaging/homebrew-cask.md.
+# Generates Casks/staxdocs.rb for the tap (kevin-burns/homebrew-tap). No tap token is set
+# yet. skip_upload keeps the cask in dist/ only. To publish it, see packaging/homebrew-cask.md.
 homebrew_casks:
   - name: staxdocs
     directory: Casks
     homepage: https://github.com/kevin-burns/staxdocs
-    description: "Unofficial command-line search and reader for docs.stackit.cloud (EN and DE)"
+    description: "Unofficial CLI to search and read the STACKIT product docs (EN and DE), with JSON output for agents"
     binaries:
       - staxdocs
     repository:
