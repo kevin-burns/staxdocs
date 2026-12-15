@@ -243,8 +243,14 @@ document. Its score is
   counts once however often it occurs in the query; terms are summed in sorted order.
 - Hits are sections with a score > 0, ordered by score descending, then page URL, then
   anchor, ascending. `score` in the output is rounded to 4 decimal places.
-- `snippet`: the section's markdown with ASCII whitespace runs collapsed; if longer than 240
-  characters, cut at the last space within the first 240 and followed by ` …`.
+- `snippet`: the section's markdown with ASCII whitespace runs collapsed and ASCII whitespace
+  trimmed (U+00A0 stays); if longer than 240 characters (code points, not bytes), cut at the
+  last space within the first 240 and followed by ` …`.
+- **Float parity.** Lengths (stem rule, snippet) count code points. Each product and sum is
+  rounded on its own (Go: explicit `float64()` conversions, or arm64 fuses multiply-adds).
+  `score` is rounded to 4 places by correct decimal rounding of the binary value (Python
+  `round`, Go `strconv.FormatFloat(x, 'f', 4, 64)`), and written as the shortest repr with
+  at least one decimal digit (`3.0`, not `3`).
 
 ### 7.3 Partial index
 

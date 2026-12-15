@@ -345,7 +345,7 @@ def _find_section(secs: list[Section], which: str) -> int | None:
 
 
 def _snippet(markdown: str) -> str:
-    text = re.sub(r"[ \t\n\r\f]+", " ", markdown).strip()
+    text = re.sub(r"[ \t\n\r\f]+", " ", markdown).strip(" \t\n\r\f")  # ASCII only: keep U+00A0
     if len(text) <= SNIPPET:
         return text
     cut = text[:SNIPPET].rsplit(" ", 1)[0]

@@ -127,7 +127,7 @@ def rank_slugs(query: str, entries: list[CatalogueEntry], lang: str, limit: int)
     q = set(tokens(query, lang))
     scored = []
     for e in entries:
-        words = tokens(e.path.replace("-", " ").replace("/", " "), lang)
+        words = path_tokens(e.url, lang)  # contract §7.3: the §7.2 path tokens
         hits = sum(1 for w in words if w in q)
         if hits:
             scored.append((-hits, len(words), e.path, e))
