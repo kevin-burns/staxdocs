@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"reflect"
 	"strings"
 	"testing"
@@ -16,6 +17,8 @@ import (
 const (
 	enPath = "/products/demo/notes/how-tos/rotate-notes-keys/"
 	en     = base + enPath
+	// escapedPath is in the sitemap fixture as written: percent-encoded (contract §1.4).
+	escapedPath = "/products/demo/notes/how-tos/schl%C3%BCssel-rotieren/"
 )
 
 var ctx = context.Background()
@@ -209,7 +212,7 @@ func TestFindOnEmptyIndexFetchesTopSlugsAndSaysPartial(t *testing.T) {
 	if len(partial) != 1 || partial[0].Hint != "staxdocs index" {
 		t.Fatalf("partial-index events %+v", partial)
 	}
-	if want := "index is partial (4 of 7 en pages); results may miss pages"; partial[0].Message != want {
+	if want := "index is partial (4 of 8 en pages); results may miss pages"; partial[0].Message != want {
 		t.Errorf("message %q, want %q", partial[0].Message, want)
 	}
 }
@@ -260,16 +263,17 @@ func TestIndexReportsFetchedFailedAndRobotsSkips(t *testing.T) {
 	f := newFixture(t)
 	result := must(f.lib.BuildIndex(ctx, []string{"en"}, 2))(t)
 	want := contract.IndexResult{
-		Langs: []string{"en"}, Catalogue: 7, Fetched: 4, Unchanged: 0, Skipped: 2,
+		Langs: []string{"en"}, Catalogue: 8, Fetched: 4, Unchanged: 0, Skipped: 2,
 		// 404s in the sitemap are missing pages, not failures: they must not make index exit 2.
-		Missing: []string{base + "/", base + "/cookie-notice/", base + "/platform/cost-and-billing/label-free-reports/"},
-		Failed:  []contract.Failure{}, Seconds: 0,
+		Missing: []string{base + "/", base + "/cookie-notice/", base + "/platform/cost-and-billing/label-free-reports/",
+			base + escapedPath},
+		Failed: []contract.Failure{}, Seconds: 0,
 	}
 	if !reflect.DeepEqual(result, want) {
 		t.Errorf("got %+v\nwant %+v", result, want)
 	}
 	progress := f.ev.of("progress")
-	if len(progress) == 0 || *progress[len(progress)-1].Done != 7 || *progress[len(progress)-1].Total != 7 {
+	if len(progress) == 0 || *progress[len(progress)-1].Done != 8 || *progress[len(progress)-1].Total != 8 {
 		t.Errorf("progress %+v", progress)
 	}
 	if bytes.Contains(encode(t, result), []byte("null")) {
@@ -427,7 +431,7 @@ func TestBuildIndexIsBoundedAndRaceFree(t *testing.T) {
 		if workers > 1 && f.site.peak < 2 {
 			t.Errorf("workers %d: peak concurrency %d, want concurrent fetches", workers, f.site.peak)
 		}
-		if result.Fetched != 5 || len(result.Missing) != 4 {
+		if result.Fetched != 5 || len(result.Missing) != 5 {
 			t.Errorf("workers %d: %+v", workers, result)
 		}
 	}
@@ -467,10 +471,10 @@ func TestProgressThrottleAndETA(t *testing.T) {
 	result := must(f.lib.BuildIndex(ctx, []string{"en"}, 1))(t)
 	// What the Python reference emits with the same clock (monotonic += 0.3 per call).
 	want := []string{
-		`{"type":"progress","lang":"en","done":2,"total":7,"failed":0,"eta_seconds":1.5}`,
-		`{"type":"progress","lang":"en","done":4,"total":7,"failed":0,"eta_seconds":0.9}`,
-		`{"type":"progress","lang":"en","done":6,"total":7,"failed":0,"eta_seconds":0.3}`,
-		`{"type":"progress","lang":"en","done":7,"total":7,"failed":0,"eta_seconds":0.0}`,
+		`{"type":"progress","lang":"en","done":2,"total":8,"failed":0,"eta_seconds":1.8}`,
+		`{"type":"progress","lang":"en","done":4,"total":8,"failed":0,"eta_seconds":1.2}`,
+		`{"type":"progress","lang":"en","done":6,"total":8,"failed":0,"eta_seconds":0.6}`,
+		`{"type":"progress","lang":"en","done":8,"total":8,"failed":0,"eta_seconds":0.0}`,
 	}
 	var got []string
 	for _, ev := range f.ev.list {
@@ -483,8 +487,8 @@ func TestProgressThrottleAndETA(t *testing.T) {
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("events\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
-	if result.Seconds != 2.4 {
-		t.Errorf("seconds %v, want 2.4", result.Seconds)
+	if result.Seconds != 2.7 {
+		t.Errorf("seconds %v, want 2.7", result.Seconds)
 	}
 }
 
@@ -512,5 +516,170 @@ func TestSectionMergesLinksWithoutDuplicates(t *testing.T) {
 	}
 	if got.URL != en+"#a" || got.Retrieved != "2026-12-15" {
 		t.Errorf("url %q retrieved %q", got.URL, got.Retrieved)
+	}
+}
+
+// -- review fixes: dedupe, unsafe paths, raw paths, per-language completeness, stale index -----
+
+const (
+	aliasPath = "/products/demo/notes/how-tos/rotate-notes-keys-old/"
+	alias     = base + aliasPath
+)
+
+// Two catalogue paths that redirect to one final URL are one page, in the prebuilt index as
+// in the in-memory one (the reference keys stored pages by page.url).
+func TestTwoPathsRedirectingToOneURLAreOnePageInThePrebuiltIndex(t *testing.T) {
+	f := newFixture(t)
+	f.withSitemapEntries(t, alias)
+	f.site.alias = map[string]string{alias: en}
+	must(f.lib.BuildIndex(ctx, []string{"en"}, 1))(t)
+	if _, ok := f.store.pages[aliasPath]; !ok {
+		t.Fatal("the alias path was not stored: the test does not exercise two stored copies")
+	}
+	prebuilt := must(f.lib.Find(ctx, "rotate", "en", 50))(t)
+	if prebuilt.Index.Pages != 4 {
+		t.Errorf("prebuilt index counts %d pages, want 4", prebuilt.Index.Pages)
+	}
+	seen := map[string]bool{}
+	for _, h := range prebuilt.Hits {
+		if seen[h.URL] {
+			t.Errorf("hit %s appears twice", h.URL)
+		}
+		seen[h.URL] = true
+	}
+	delete(f.store.indexes, "en") // the rebuilt one must agree
+	if rebuilt := must(f.lib.Find(ctx, "rotate", "en", 50))(t); !reflect.DeepEqual(rebuilt, prebuilt) {
+		t.Errorf("rebuilt %+v\nprebuilt %+v", rebuilt, prebuilt)
+	}
+}
+
+// Sitemap paths are untrusted: one the store refuses fails that page only (contract §4.3).
+func TestUnsafeSitemapPathFailsThatPageAndTheCrawlCompletes(t *testing.T) {
+	f := newFixture(t)
+	const unsafeURL, encodedURL = base + "/a/../b/", base + "/a/%2E%2E/c/"
+	f.withSitemapEntries(t, unsafeURL, encodedURL)
+	f.site.alias = map[string]string{encodedURL: base + "/products/demo/notes/how-tos/manage-notebooks/"}
+	result := must(f.lib.BuildIndex(ctx, []string{"en"}, 2))(t)
+	if want := []contract.Failure{{URL: unsafeURL, Error: "unsafe page path"}}; !reflect.DeepEqual(result.Failed, want) {
+		t.Errorf("failed %+v, want %+v", result.Failed, want)
+	}
+	// 4 fixture pages and the %2E%2E one: raw, it is an ordinary path, not a traversal.
+	if _, ok := f.store.pages["/a/%2E%2E/c/"]; !ok || result.Fetched != 5 {
+		t.Errorf("fetched %d, %%2E%%2E page stored: %v", result.Fetched, ok)
+	}
+	if _, ok := f.store.pages[enPath]; !ok {
+		t.Error("the good page was not fetched")
+	}
+	if cr := must(f.store.Crawl())(t); !cr.Complete {
+		t.Error("the crawl did not run to the end")
+	}
+	for _, u := range f.site.urls() {
+		if u == unsafeURL {
+			t.Error("fetched the unsafe URL")
+		}
+	}
+}
+
+// The store can also refuse at Put time (a port that validates late): still one failure.
+func TestStoreRefusingAPageOnPutIsAPerPageFailure(t *testing.T) {
+	f := newFixture(t)
+	f.store.putErr = fmt.Errorf("%w %q", ErrUnsafePath, "/x/")
+	result := must(f.lib.BuildIndex(ctx, []string{"en"}, 2))(t)
+	if result.Fetched != 0 || len(result.Failed) != 4 || result.Failed[0].Error != "unsafe page path" {
+		t.Errorf("result %+v", result)
+	}
+	if cr := must(f.store.Crawl())(t); !cr.Complete {
+		t.Error("the crawl did not run to the end")
+	}
+}
+
+// Catalogue paths are as written in the sitemap (contract §1.4), and so is what Resolve takes.
+func TestResolveTakesThePathAsWritten(t *testing.T) {
+	f := newFixture(t)
+	for _, ref := range []string{base + escapedPath, escapedPath, "products/demo/notes/how-tos/schl%C3%BCssel-rotieren"} {
+		if e := must(f.lib.Resolve(ctx, ref, "en"))(t); e.Path != escapedPath || e.URL != base+escapedPath {
+			t.Errorf("Resolve(%q) = %+v", ref, e)
+		}
+	}
+	_, err := f.lib.Resolve(ctx, "/products/demo/notes/how-tos/schlüssel-rotieren/", "en")
+	wantLookupError(t, err, "is not in the catalogue")
+}
+
+func TestIndexCompleteOnlyForTheLangsOfTheCrawl(t *testing.T) {
+	f := newFixture(t)
+	must(f.lib.BuildIndex(ctx, []string{"en"}, 1))(t)
+	if cr := must(f.store.Crawl())(t); !reflect.DeepEqual(cr.Langs, []string{"en"}) {
+		t.Errorf("crawl langs %v, want [en]", cr.Langs)
+	}
+	if !must(f.lib.Find(ctx, "rotate", "en", 1))(t).Index.Complete {
+		t.Error("en not complete after an en crawl")
+	}
+	de := must(f.lib.Find(ctx, "Schlüssel", "de", 1))(t)
+	if de.Index.Complete || len(f.ev.of("partial-index")) != 1 {
+		t.Errorf("de after an en crawl: %+v, partial-index events %d", de.Index, len(f.ev.of("partial-index")))
+	}
+}
+
+func TestCrawlRecordsSortedLangs(t *testing.T) {
+	f := newFixture(t)
+	must(f.lib.BuildIndex(ctx, []string{"en", "de", "en"}, 1))(t)
+	if cr := must(f.store.Crawl())(t); !reflect.DeepEqual(cr.Langs, []string{"de", "en"}) {
+		t.Errorf("crawl langs %v, want [de en]", cr.Langs)
+	}
+}
+
+// An interrupted --all crawl finished with one --lang covers that lang only.
+func TestResumedCrawlCoversTheLangsOfTheRunThatFinishedIt(t *testing.T) {
+	f := newFixture(t)
+	if err := f.store.PutCrawl(Crawl{Started: "2026-12-15T09:00:00+00:00", Langs: []string{"de", "en"}}); err != nil {
+		t.Fatal(err)
+	}
+	must(f.lib.BuildIndex(ctx, []string{"en"}, 1))(t)
+	if must(f.lib.Find(ctx, "Schlüssel", "de", 1))(t).Index.Complete {
+		t.Error("de complete after the resume only indexed en")
+	}
+}
+
+// A crawl.json from before langs were recorded does not say what it covered.
+func TestCompleteCrawlWithoutLangsIsNotComplete(t *testing.T) {
+	f := newFixture(t)
+	must(f.lib.BuildIndex(ctx, []string{"en"}, 1))(t)
+	if err := f.store.PutCrawl(Crawl{Started: "2026-12-15T09:00:00+00:00", Complete: true}); err != nil {
+		t.Fatal(err)
+	}
+	if must(f.lib.Find(ctx, "rotate", "en", 1))(t).Index.Complete {
+		t.Error("complete without recorded langs")
+	}
+}
+
+// A page written outside `index` makes the prebuilt index stale: it is dropped, and the next
+// find rebuilds it from the stored pages, so retrieved dates agree with `get` and `section`.
+func TestOnDemandFetchDropsTheIndexAndFindRebuildsIt(t *testing.T) {
+	f := newFixture(t)
+	must(f.lib.BuildIndex(ctx, []string{"en"}, 1))(t)
+	if f.store.indexes["en"] == nil {
+		t.Fatal("no prebuilt index to go stale")
+	}
+	f.clock.advance(24 * time.Hour) // the stored copies are from yesterday: get refreshes one
+	must(f.lib.Outline(ctx, enPath, "en"))(t)
+	if f.store.indexes["en"] != nil {
+		t.Fatal("the index of en survived a page written outside `index`")
+	}
+	got := must(f.lib.Find(ctx, "rotate", "en", 50))(t)
+	if !got.Index.Complete || f.store.indexes["en"] == nil {
+		t.Errorf("index %+v, stored again: %v", got.Index, f.store.indexes["en"] != nil)
+	}
+	if len(got.Hits) == 0 || got.Hits[0].Retrieved != "2026-12-16" {
+		t.Errorf("hits %+v, want the refreshed page first, retrieved 2026-12-16", got.Hits)
+	}
+}
+
+func TestOnDemandFetchLeavesTheIndexOfTheOtherLang(t *testing.T) {
+	f := newFixture(t)
+	must(f.lib.BuildIndex(ctx, []string{"en", "de"}, 1))(t)
+	f.clock.advance(24 * time.Hour)
+	must(f.lib.Outline(ctx, enPath, "en"))(t)
+	if f.store.indexes["de"] == nil {
+		t.Error("fetching an en page dropped the de index")
 	}
 }

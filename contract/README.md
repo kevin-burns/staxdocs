@@ -24,7 +24,12 @@ in that shape with invented content. Fetched STACKIT pages are never committed.
    `/platform/cost-and-billing/labels-overview/`. A disallowed URL is never fetched and does
    not appear in the catalogue.
 4. A catalogue entry is `{"url", "path", "lang"}`. `path` is the URL path, always with a
-   leading and trailing `/`.
+   leading and trailing `/`, **as written in the sitemap**: percent-encoding is kept, never
+   decoded or re-encoded (`/schl%C3%BCssel-rotieren/` stays so; a raw `ü` stays `ü`). The
+   fixture sitemap has such an entry. `get` and `section` match the path they are given
+   against these paths as written (a URL's path likewise), so
+   `/schl%C3%BCssel-rotieren/` finds it and `/schlüssel-rotieren/` does not. The cache file
+   name uses the same raw path: `%2E%2E` is an ordinary directory name there, not `..`.
 5. The catalogue also lists the `excluded` paths (robots.txt), in sitemap order, so a missing
    page can be explained and `index` can report `skipped`.
 
@@ -168,6 +173,7 @@ Same convention as docs-lookup:
 | 0 | success, with a result. For `index`: every page fetched, unchanged or missing |
 | 1 | ran correctly, nothing matched. stdout carries what *was* searched (a no-hit is not evidence the docs say nothing) |
 | 2 | failure: usage error, network error, HTTP error, page not in the catalogue, extraction found no `sl-markdown-content` |
+| 130 | interrupted (SIGINT or SIGTERM). stderr gets one `error` event with the message `interrupted`; stdout stays empty. An `index` crawl is left unfinished and resumable (§4.3) |
 | 141 | stdout closed early (SIGPIPE), e.g. piped to `head` |
 
 ### 4.2 Shapes
@@ -182,7 +188,7 @@ Defined in `staxdocs.schema.json` under `$defs`: `page`, `section`, `hit`, `find
 | `find <words...> [--lang en\|de] [--limit N]` | `find_result` | BM25 over indexed sections. If the index is partial, ranks catalogue slugs, fetches the top N pages, and reports `index.complete: false` plus a `partial-index` event naming `staxdocs index` |
 | `get <path\|url> [--lang]` | `outline_result` | the page's section list; no bodies |
 | `section <path\|url> <anchor\|heading>` | `section_result` | the section plus its subsections (up to the next heading of the same or higher level). Each subsection is introduced by a markdown heading, `#` repeated `level` times, a space and the heading text; `links` merge in order without duplicates |
-| `index [--lang en\|de] [--all]` | `index_result` | builds or refreshes the local index with conditional GETs; resumable. A sitemap URL answering 403, 404 or 410 is `missing`, not `failed`: the live sitemap lists DE pages that exist only in EN (29 on 2026-12-15), and a browser User-Agent gets the same 403 |
+| `index [--lang en\|de] [--all]` | `index_result` | builds or refreshes the local index with conditional GETs; resumable. A sitemap URL answering 403, 404 or 410 is `missing`, not `failed`: the live sitemap lists DE pages that exist only in EN (29 on 2026-12-15), and a browser User-Agent gets the same 403. A sitemap path the cache refuses (a `.` or `..` segment, a backslash, no leading `/`) is `failed` with the error `unsafe page path`, is never fetched, and does not stop the run: sitemap input is untrusted, and one bad entry must not keep the crawl from finishing |
 
 `search` (BM25 within one page) and `diff` (today vs the stored copy) from docs-lookup are
 deferred until the four above pass their goldens.
@@ -200,6 +206,11 @@ the last line of a successful run.
 - At most 4 concurrent requests by default. Retries with exponential backoff on 429, 5xx and
   connection errors, honouring `Retry-After`; 3 attempts.
 - Refresh sends `If-None-Match` / `If-Modified-Since`; a 304 keeps the stored page.
+- Redirects stay on the same hostname (port ignored). A `Location` resolves like a link
+  (§2.4: RFC 3986, no percent-encoding added or removed), so `page.url` keeps a redirect
+  target as the server wrote it.
+- A wait for a retry gives way to an interrupt (§4.1): a run does not sleep through a
+  `Retry-After` after Ctrl-C.
 
 ## 7. Ranking (`find`)
 
@@ -252,11 +263,26 @@ document. Its score is
   `round`, Go `strconv.FormatFloat(x, 'f', 4, 64)`), and written as the shortest repr with
   at least one decimal digit (`3.0`, not `3`).
 
-### 7.3 Partial index
+### 7.3 Partial index and crawl state
 
 While the index is partial (§4.3), the pages to fetch on demand are the catalogue entries
 not yet stored, ranked by how many query tokens their path tokens (§7.2) contain, then by
 fewer path tokens, then by path. The top 5 with at least one match are fetched.
+
+The index of a language is **complete** (`index.complete: true`, no `partial-index` event,
+nothing fetched on demand) only when the last `index` run ran to the end **and covered that
+language**. The cache records this in `crawl.json` as `{"started", "complete", "langs"}`;
+`langs` is the sorted, duplicate-free list of languages that run covered. A crawl
+interrupted and resumed with other languages is finished for the languages of the run that
+finished it. A `crawl.json` without `langs` (a cache written before they were recorded)
+counts as complete for none. So after `index --lang en`, `find --lang de` is partial, and
+says so.
+
+`find` ranks the pages as stored when it runs. An implementation may keep a prebuilt index
+as an optimisation, but it must give the same result: pages are keyed by `page.url` (two
+catalogue paths that redirect to one URL are one page, first position, last value), and a
+page written outside `index` (by `get`, `section` or an on-demand fetch of `find`) makes it
+stale, so it is dropped and rebuilt from the stored pages.
 
 ### 7.4 Goldens
 

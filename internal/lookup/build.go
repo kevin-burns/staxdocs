@@ -3,13 +3,13 @@ package lookup
 import (
 	"context"
 	"errors"
+	"slices"
 	"sort"
 	"sync"
 	"time"
 
 	"github.com/kevin-burns/staxdocs/contract"
 	"github.com/kevin-burns/staxdocs/internal/catalogue"
-	"github.com/kevin-burns/staxdocs/internal/index"
 )
 
 type job struct {
@@ -50,7 +50,7 @@ func (l *Library) BuildIndex(ctx context.Context, langs []string, workers int) (
 	started := l.stamp()
 	if resuming {
 		started = crawl.Started
-	} else if err := l.store.PutCrawl(Crawl{Started: started}); err != nil {
+	} else if err := l.store.PutCrawl(Crawl{Started: started, Langs: sortedLangs(langs)}); err != nil {
 		return contract.IndexResult{}, err
 	}
 	cat, err := l.Catalogue(ctx, !resuming)
@@ -67,9 +67,15 @@ func (l *Library) BuildIndex(ctx context.Context, langs []string, workers int) (
 			entries = append(entries, e)
 		}
 	}
+	result := contract.IndexResult{Langs: append([]string{}, langs...), Catalogue: len(entries),
+		Missing: []string{}, Failed: []contract.Failure{}}
 	var todo []job
 	for _, e := range entries {
 		s, err := l.store.Get(e.Path)
+		if errors.Is(err, ErrUnsafePath) { // sitemap input we cannot store: this page fails, the run goes on
+			result.Failed = append(result.Failed, contract.Failure{URL: e.URL, Error: ErrUnsafePath.Error()})
+			continue
+		}
 		if err != nil {
 			return contract.IndexResult{}, err
 		}
@@ -79,8 +85,6 @@ func (l *Library) BuildIndex(ctx context.Context, langs []string, workers int) (
 		todo = append(todo, job{entry: e, cur: current(s)})
 	}
 
-	result := contract.IndexResult{Langs: append([]string{}, langs...), Catalogue: len(entries),
-		Missing: []string{}, Failed: []contract.Failure{}}
 	var stop error
 	done, total, last := 0, len(todo), time.Duration(0)
 	for o := range l.crawl(ctx, todo, workers) {
@@ -123,7 +127,7 @@ func (l *Library) BuildIndex(ctx context.Context, langs []string, workers int) (
 	}
 	// Ran to the end; failures are in the result. Marked after the indexes are stored, so a
 	// complete crawl always has them.
-	if err := l.store.PutCrawl(Crawl{Started: started, Complete: true}); err != nil {
+	if err := l.store.PutCrawl(Crawl{Started: started, Complete: true, Langs: sortedLangs(langs)}); err != nil {
 		return contract.IndexResult{}, err
 	}
 	for _, path := range cat.Excluded {
@@ -191,7 +195,10 @@ func (l *Library) crawlOne(ctx context.Context, j job) outcome {
 	}
 	if _, err := l.absorb(j.entry, j.cur, resp); err != nil {
 		var le *Error
-		if errors.As(err, &le) {
+		switch {
+		case errors.Is(err, ErrUnsafePath):
+			return outcome{kind: failed, reason: ErrUnsafePath.Error()}
+		case errors.As(err, &le):
 			return outcome{kind: failed, reason: le.Error()}
 		}
 		return outcome{kind: fatal, err: err}
@@ -208,9 +215,12 @@ func (l *Library) putIndex(lang string) error {
 	if err != nil {
 		return err
 	}
-	inputs := make([]index.Input, 0, len(all))
-	for _, s := range all {
-		inputs = append(inputs, index.Input{Page: s.Page, Retrieved: date(s.Retrieved)})
-	}
-	return l.store.PutIndex(index.Build(lang, inputs))
+	return l.store.PutIndex(buildIndex(lang, newPageSet(all)))
+}
+
+// sortedLangs is langs without duplicates, in order: what crawl.json records.
+func sortedLangs(langs []string) []string {
+	out := slices.Clone(langs)
+	slices.Sort(out)
+	return slices.Compact(out)
 }

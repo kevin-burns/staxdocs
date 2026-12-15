@@ -1,7 +1,7 @@
 """CLI adapter (contract §4–5): arguments in, Library calls, output out. No decisions here.
 
 stdout is the payload, stderr is status. `--json` makes stdout one JSON document and stderr
-JSON Lines events. Exit codes: 0 result, 1 nothing matched, 2 failure, 141 stdout closed.
+JSON Lines events. Exit codes: 0 result, 1 nothing matched, 2 failure, 130 interrupted, 141 stdout closed.
 """
 
 from __future__ import annotations
@@ -13,12 +13,12 @@ import pathlib
 import sys
 
 from . import __version__
-from .contract import dumps
+from .contract import dumps, escape_separators
 from .fetch import WORKERS, Fetcher
 from .lookup import FindResult, IndexResult, Library, LookupError_, OutlineResult, SectionResult
 from .store import Store, default_root
 
-EXIT_OK, EXIT_NO_MATCH, EXIT_FAIL, EXIT_PIPE = 0, 1, 2, 141
+EXIT_OK, EXIT_NO_MATCH, EXIT_FAIL, EXIT_INTERRUPTED, EXIT_PIPE = 0, 1, 2, 130, 141
 
 
 class _Usage(Exception):
@@ -89,6 +89,9 @@ def main(argv: list[str] | None = None, *, library: Library | None = None) -> in
     except LookupError_ as e:
         emit({"type": "error", "message": str(e)})
         return EXIT_FAIL
+    except KeyboardInterrupt:  # SIGINT, and SIGTERM through __main__; an `index` crawl stays resumable
+        emit({"type": "error", "message": "interrupted"})
+        return EXIT_INTERRUPTED
     except BrokenPipeError:
         # Point stdout at devnull so the interpreter's final flush does not raise again.
         os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
@@ -176,7 +179,8 @@ def _emitter(as_json: bool):
 
 def _status(as_json: bool, event: dict) -> None:
     if as_json:
-        sys.stderr.write(json.dumps(event, ensure_ascii=False, separators=(",", ":")) + "\n")
+        line = json.dumps(event, ensure_ascii=False, separators=(",", ":"))
+        sys.stderr.write(escape_separators(line) + "\n")
     else:
         sys.stderr.write(f"{event['type']}: {event.get('message', '')}\n")
     sys.stderr.flush()

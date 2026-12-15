@@ -47,9 +47,13 @@ class Page:
 
 def dumps(obj: object) -> str:
     """Contract §3: UTF-8 as-is, no HTML escaping, two-space indent, one trailing newline."""
-    text = json.dumps(_plain(obj), ensure_ascii=False, indent=2)
-    # Go's encoder always escapes these two; they only occur inside strings, so this is safe.
-    return text.replace("\u2028", "\\u2028").replace("\u2029", "\\u2029") + "\n"
+    return escape_separators(json.dumps(_plain(obj), ensure_ascii=False, indent=2)) + "\n"
+
+
+def escape_separators(text: str) -> str:
+    """Go's encoder always escapes U+2028 and U+2029, so both implementations do (§3). They
+    only occur inside JSON strings, so replacing them in the whole text is safe."""
+    return text.replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
 
 
 def _plain(obj: object) -> object:

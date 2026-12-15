@@ -16,8 +16,7 @@ import (
 	"github.com/kevin-burns/staxdocs/internal/version"
 )
 
-// Exit codes (contract §4.1). ExitInterrupted is not in the contract: it is what a shell
-// reports for the Python reference killed by Ctrl-C (128 + SIGINT).
+// Exit codes (contract §4.1).
 const (
 	ExitOK          = 0
 	ExitNoMatch     = 1

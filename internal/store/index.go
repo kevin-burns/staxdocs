@@ -74,3 +74,15 @@ func (s *Store) PutIndex(ix *index.Index) error {
 	}
 	return s.writeFile(name, buf.Bytes())
 }
+
+// DropIndex deletes the prebuilt index for lang. Having none is not an error.
+func (s *Store) DropIndex(lang string) error {
+	name, err := indexName(lang)
+	if err != nil {
+		return err
+	}
+	if err := s.root.Remove(name); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	return nil
+}

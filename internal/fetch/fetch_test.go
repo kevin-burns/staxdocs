@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -26,8 +27,11 @@ func (r *recorder) client(attempts int) *Client {
 	return New(Options{
 		UserAgent: ua,
 		Attempts:  attempts,
-		Sleep:     func(d time.Duration) { r.sleeps = append(r.sleeps, d) },
-		Emit:      func(e lookup.Event) { r.events = append(r.events, e) },
+		Sleep: func(_ context.Context, d time.Duration) error {
+			r.sleeps = append(r.sleeps, d)
+			return nil
+		},
+		Emit: func(e lookup.Event) { r.events = append(r.events, e) },
 	})
 }
 
@@ -315,5 +319,75 @@ func TestCustomHTTPClientKeepsRedirectPolicyOff(t *testing.T) {
 	c := New(Options{UserAgent: ua, HTTPClient: custom})
 	if c.http == custom || c.http.Timeout != time.Minute || custom.CheckRedirect != nil {
 		t.Fatalf("custom client mutated or ignored: same=%v timeout=%v", c.http == custom, c.http.Timeout)
+	}
+}
+
+func TestRedirectLocationKeptAsWritten(t *testing.T) {
+	const raw = "/de/schlüssel rotieren/%2e/"
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/start" {
+			w.Header().Set("Location", raw)
+			w.WriteHeader(http.StatusFound)
+			return
+		}
+		_, _ = w.Write([]byte("ok"))
+	}))
+	defer srv.Close()
+
+	var rec recorder
+	resp, err := rec.client(1).Get(context.Background(), srv.URL+"/start", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// net/url would have rewritten this to /de/schl%C3%BCssel%20rotieren/%2e/ (contract §2.4).
+	if want := srv.URL + raw; resp.URL != want {
+		t.Errorf("page URL = %q, want %q", resp.URL, want)
+	}
+}
+
+func TestCancelDuringBackoffReturnsPromptly(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Retry-After", "60")
+		w.WriteHeader(http.StatusTooManyRequests)
+	}))
+	defer srv.Close()
+	ctx, cancel := context.WithCancel(context.Background())
+	retried := make(chan struct{})
+	var once sync.Once
+	c := New(Options{UserAgent: ua, Attempts: 3, Emit: func(e lookup.Event) {
+		if e.Type == "retry" {
+			once.Do(func() { close(retried) }) // the client is about to sleep 60 s
+		}
+	}})
+
+	done := make(chan error, 1)
+	go func() {
+		_, err := c.Get(ctx, srv.URL, nil)
+		done <- err
+	}()
+	<-retried
+	cancel()
+	select {
+	case err := <-done:
+		fe := fetchErr(t, err)
+		if fe.Reason != context.Canceled.Error() {
+			t.Errorf("reason = %q, want %q", fe.Reason, context.Canceled.Error())
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("Get still sleeping 5 s after cancel")
+	}
+}
+
+func TestDefaultTransportKeepsAsManyIdleConnectionsAsWorkers(t *testing.T) {
+	tr, ok := New(Options{UserAgent: ua}).http.Transport.(*http.Transport)
+	if !ok || tr.MaxIdleConnsPerHost != lookup.DefaultWorkers {
+		t.Errorf("default transport = %T %+v, want MaxIdleConnsPerHost %d", tr, tr, lookup.DefaultWorkers)
+	}
+	tr, ok = New(Options{UserAgent: ua, Workers: 9}).http.Transport.(*http.Transport)
+	if !ok || tr.MaxIdleConnsPerHost != 9 {
+		t.Errorf("Workers 9: MaxIdleConnsPerHost = %d", tr.MaxIdleConnsPerHost)
+	}
+	if shared, _ := http.DefaultTransport.(*http.Transport); shared != nil && shared.MaxIdleConnsPerHost != 0 {
+		t.Error("http.DefaultTransport was modified instead of cloned")
 	}
 }

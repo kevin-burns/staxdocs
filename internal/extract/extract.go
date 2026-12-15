@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/kevin-burns/staxdocs/contract"
+	"github.com/kevin-burns/staxdocs/internal/urlref"
 )
 
 // Error is a page that does not have the shape contract §2 describes.
@@ -270,7 +271,7 @@ func (r *renderer) inline(n *node) string {
 	case "br":
 		return "<br>"
 	case "img":
-		return "![" + collapse(n.attr("alt")) + "](" + resolve(r.pageURL, n.attr("src")) + ")"
+		return "![" + collapse(n.attr("alt")) + "](" + urlref.Resolve(r.pageURL, n.attr("src")) + ")"
 	}
 	inner := r.inlineChildren(n)
 	switch {
@@ -279,7 +280,7 @@ func (r *renderer) inline(n *node) string {
 	case n.tag == "em" || n.tag == "i":
 		return "*" + inner + "*"
 	case n.tag == "a" && n.has("href"):
-		href := resolve(r.pageURL, n.attr("href"))
+		href := urlref.Resolve(r.pageURL, n.attr("href"))
 		if !containsStr(r.links, href) {
 			r.links = append(r.links, href)
 		}

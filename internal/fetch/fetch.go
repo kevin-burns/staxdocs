@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/kevin-burns/staxdocs/internal/lookup"
+	"github.com/kevin-burns/staxdocs/internal/urlref"
 )
 
 const (
@@ -33,11 +34,16 @@ func UserAgent(version string) string {
 
 // Options configures a Client. The zero value is usable except that UserAgent should be set.
 type Options struct {
-	UserAgent  string
-	Emit       lookup.Emit
-	Attempts   int                 // total tries per request; default 3
-	Sleep      func(time.Duration) // backoff wait; default time.Sleep
-	HTTPClient *http.Client        // optional; its redirect policy is replaced
+	UserAgent string
+	Emit      lookup.Emit
+	Attempts  int // total tries per request; default 3
+	// Sleep waits d for a backoff and returns early with ctx's error when ctx ends.
+	// Default: a timer raced against ctx.
+	Sleep func(ctx context.Context, d time.Duration) error
+	// Workers is how many requests the caller makes at once; it sizes the idle connection pool
+	// of the default transport. Default lookup.DefaultWorkers.
+	Workers    int
+	HTTPClient *http.Client // optional; its redirect policy is replaced
 }
 
 // Client is a lookup.Fetcher. It is safe for concurrent use.
@@ -45,7 +51,7 @@ type Client struct {
 	ua       string
 	emit     lookup.Emit
 	attempts int
-	sleep    func(time.Duration)
+	sleep    func(context.Context, time.Duration) error
 	http     *http.Client
 }
 
@@ -61,9 +67,9 @@ func New(opts Options) *Client {
 		c.attempts = defaultTries
 	}
 	if c.sleep == nil {
-		c.sleep = time.Sleep
+		c.sleep = sleep
 	}
-	hc := &http.Client{Timeout: timeout}
+	hc := &http.Client{Timeout: timeout, Transport: transport(opts.Workers)}
 	if opts.HTTPClient != nil {
 		clone := *opts.HTTPClient
 		hc = &clone
@@ -72,6 +78,35 @@ func New(opts Options) *Client {
 	hc.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 	c.http = hc
 	return c
+}
+
+// sleep is the default backoff wait: d, or until ctx ends, whichever is first.
+func sleep(ctx context.Context, d time.Duration) error {
+	t := time.NewTimer(d)
+	defer t.Stop()
+	select {
+	case <-t.C:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}
+
+// transport is http.DefaultTransport with an idle pool as large as the worker count: the
+// default keeps 2 idle connections per host, so 4 workers would re-handshake on half of
+// their requests.
+func transport(workers int) *http.Transport {
+	t, ok := http.DefaultTransport.(*http.Transport)
+	if !ok { // someone replaced the global: start from a plain one
+		t = &http.Transport{Proxy: http.ProxyFromEnvironment}
+	} else {
+		t = t.Clone()
+	}
+	if workers <= 0 {
+		workers = lookup.DefaultWorkers
+	}
+	t.MaxIdleConnsPerHost = workers
+	return t
 }
 
 // Get fetches rawURL, sending validators as a conditional GET when non-nil. A non-nil error is
@@ -109,21 +144,14 @@ func (c *Client) Get(ctx context.Context, rawURL string, v *lookup.Validators) (
 }
 
 // sameHost resolves location against from and refuses a different hostname (port ignored,
-// as in the Python reference).
+// as in the Python reference). Resolution is by hand (internal/urlref): net/url would
+// re-encode a raw non-ASCII or space Location, and page.url must keep it as written.
 func sameHost(from, location string) (string, error) {
-	base, err := url.Parse(from)
-	if err != nil {
-		return "", &lookup.FetchError{URL: from, Reason: err.Error()}
+	target := urlref.Resolve(from, location)
+	if urlref.Hostname(target) != urlref.Hostname(from) {
+		return "", &lookup.FetchError{URL: from, Reason: "redirect off-site to " + target}
 	}
-	ref, err := url.Parse(location)
-	if err != nil {
-		return "", &lookup.FetchError{URL: from, Reason: "bad redirect location: " + err.Error()}
-	}
-	target := base.ResolveReference(ref)
-	if target.Hostname() != base.Hostname() {
-		return "", &lookup.FetchError{URL: from, Reason: "redirect off-site to " + target.String()}
-	}
-	return target.String(), nil
+	return target, nil
 }
 
 func retryable(status int) bool {
@@ -173,7 +201,9 @@ func (c *Client) withRetries(ctx context.Context, rawURL string, v *lookup.Valid
 		}
 		if attempt < c.attempts {
 			c.emit(lookup.Event{Type: "retry", URL: rawURL, Attempt: attempt, Message: reason})
-			c.sleep(delay)
+			if err := c.sleep(ctx, delay); err != nil {
+				return 0, nil, nil, &lookup.FetchError{URL: rawURL, Reason: err.Error()}
+			}
 		}
 	}
 	return 0, nil, nil, &lookup.FetchError{URL: rawURL, Reason: fmt.Sprintf("%s after %d attempts", reason, c.attempts)}

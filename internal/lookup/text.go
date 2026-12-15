@@ -2,7 +2,6 @@ package lookup
 
 import (
 	"fmt"
-	"net/url"
 	"strconv"
 	"strings"
 	"unicode"
@@ -25,14 +24,6 @@ func round1(x float64) float64 {
 		return x // unreachable: FormatFloat output always parses
 	}
 	return v
-}
-
-func urlPath(u string) string {
-	parsed, err := url.Parse(u)
-	if err != nil {
-		return ""
-	}
-	return parsed.Path
 }
 
 func contains(xs []string, x string) bool {

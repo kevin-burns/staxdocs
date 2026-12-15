@@ -5,8 +5,11 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"io/fs"
+	"slices"
 	"sort"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -33,6 +36,8 @@ type siteFetcher struct {
 	mu       sync.Mutex
 	requests []request
 	fail     map[string]int
+	override map[string][]byte // URL -> body, instead of the fixture file
+	alias    map[string]string // URL -> the URL it redirects to: that fixture is served, as that URL
 	delay    time.Duration
 	inFlight int
 	peak     int
@@ -60,7 +65,14 @@ func (f *siteFetcher) Get(ctx context.Context, url string, v *Validators) (Respo
 	if status != 0 {
 		return Response{}, &FetchError{URL: url, Reason: "HTTP 500 after 3 attempts", Status: status}
 	}
-	body, err := testsite.Fetch(url)
+	if final, ok := f.alias[url]; ok {
+		url = final
+	}
+	body, ok := f.override[url]
+	var err error
+	if !ok {
+		body, err = testsite.Fetch(url)
+	}
 	if errors.Is(err, fs.ErrNotExist) {
 		return Response{}, &FetchError{URL: url, Reason: "HTTP 404", Status: 404}
 	}
@@ -106,7 +118,20 @@ func newMemStore() *memStore {
 	return &memStore{pages: map[string]Stored{}, indexes: map[string]*index.Index{}}
 }
 
+// unsafe is the store's refusal, as internal/store: a "." or ".." segment.
+func unsafe(path string) error {
+	for _, seg := range strings.Split(path, "/") {
+		if seg == "." || seg == ".." {
+			return fmt.Errorf("%w %q", ErrUnsafePath, path)
+		}
+	}
+	return nil
+}
+
 func (s *memStore) Get(path string) (*Stored, error) {
+	if err := unsafe(path); err != nil {
+		return nil, err
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if p, ok := s.pages[path]; ok {
@@ -116,6 +141,9 @@ func (s *memStore) Get(path string) (*Stored, error) {
 }
 
 func (s *memStore) Put(path string, p Stored) error {
+	if err := unsafe(path); err != nil {
+		return err
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.putErr != nil {
@@ -162,6 +190,7 @@ func (s *memStore) Crawl() (*Crawl, error) {
 		return nil, nil
 	}
 	c := *s.crawl
+	c.Langs = slices.Clone(c.Langs)
 	return &c, nil
 }
 
@@ -182,6 +211,13 @@ func (s *memStore) PutIndex(ix *index.Index) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.indexes[ix.Lang] = ix
+	return nil
+}
+
+func (s *memStore) DropIndex(lang string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	delete(s.indexes, lang)
 	return nil
 }
 
@@ -243,4 +279,21 @@ func newFixture(t *testing.T) *fixture {
 	f.lib = New(f.store, f.site, Options{Emit: f.ev.emit, Now: f.clock.now,
 		Monotonic: func() time.Duration { return 0 }})
 	return f
+}
+
+// withSitemapEntries makes the fake site's sitemap list extra URLs after the fixture's own.
+func (f *fixture) withSitemapEntries(t *testing.T, urls ...string) {
+	t.Helper()
+	body, err := testsite.Fetch(base + "/sitemap-0.xml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var extra strings.Builder
+	for _, u := range urls {
+		extra.WriteString("<url><loc>" + u + "</loc></url>")
+	}
+	if f.site.override == nil {
+		f.site.override = map[string][]byte{}
+	}
+	f.site.override[base+"/sitemap-0.xml"] = []byte(strings.Replace(string(body), "</urlset>", extra.String()+"</urlset>", 1))
 }

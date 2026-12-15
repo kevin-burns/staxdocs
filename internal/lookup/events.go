@@ -11,10 +11,10 @@ import (
 // compact, keys in schema order, absent fields left out, except that a progress event always
 // carries lang, done, total, failed and eta_seconds (null when unknown), and error and
 // partial-index events always carry their message (and hint). eta_seconds is written as
-// Python writes a float (0.0, not 0). The Event struct tags are not used.
+// Python writes a float (0.0, not 0).
 //
 // encoding/json re-escapes <, > and & in a Marshaler's output unless the outer encoder has
-// SetEscapeHTML(false): write events with EncodeEvent.
+// SetEscapeHTML(false), so do not pass an Event to json.Marshal: use EncodeEvent.
 func (e Event) MarshalJSON() ([]byte, error) {
 	var b bytes.Buffer
 	enc := json.NewEncoder(&b)

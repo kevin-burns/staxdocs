@@ -42,10 +42,18 @@ class Stored:
     extractor: int
 
 
+class UnsafePath(ValueError):
+    """A page path the store refuses. Sitemap paths are untrusted input: this fails that one
+    page, never the run (contract §4.3)."""
+
+
 @dataclasses.dataclass(frozen=True)
 class Crawl:
     started: str
     complete: bool
+    # Languages the crawl covers, sorted. A crawl.json from before they were recorded has
+    # none: it covers no language (contract §7.3).
+    langs: list[str] = dataclasses.field(default_factory=list)
 
 
 class Store:
@@ -56,10 +64,10 @@ class Store:
 
     def page_file(self, path: str) -> pathlib.Path:
         if not path.startswith("/") or any(seg in ("..", ".") for seg in path.split("/")) or "\\" in path:
-            raise ValueError(f"unsafe page path {path!r}")
+            raise UnsafePath(f"unsafe page path {path!r}")
         file = (self.root / "pages" / path.strip("/") / "index.json").resolve()
         if not file.is_relative_to(self.root / "pages"):
-            raise ValueError(f"page path {path!r} escapes the store")
+            raise UnsafePath(f"page path {path!r} escapes the store")
         return file
 
     def get(self, path: str) -> Stored | None:

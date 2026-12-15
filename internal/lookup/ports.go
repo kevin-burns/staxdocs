@@ -6,6 +6,7 @@ package lookup
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/kevin-burns/staxdocs/contract"
@@ -55,14 +56,24 @@ type Stored struct {
 	Extractor    int    // extract version that produced Page; older ones are re-fetched
 }
 
-// Crawl is the state of the last `index` run: Complete means it ran to the end.
+// ErrUnsafePath is what a Store wraps when it refuses a page path (one that could leave the
+// store: ".." segments, a backslash, ...). Sitemap paths are untrusted input, so this is a
+// failure of that one page, never of the run (contract §4.3).
+var ErrUnsafePath = errors.New("unsafe page path")
+
+// Crawl is the state of the last `index` run: Complete means it ran to the end. Langs are
+// the languages it covers, sorted; the index of a language is complete only when the last
+// crawl ran to the end and covers it (contract §7.3). A stored crawl without langs (a cache
+// from before they were recorded) covers none.
 type Crawl struct {
 	Started  string
 	Complete bool
+	Langs    []string
 }
 
 // Store persists pages, the catalogue, the crawl state and one prebuilt index per lang.
 // Absent things are (nil, nil), not errors. Writes are atomic. Safe for concurrent use.
+// Get and Put wrap ErrUnsafePath for a path they refuse.
 type Store interface {
 	Get(path string) (*Stored, error)
 	Put(path string, s Stored) error
@@ -74,20 +85,24 @@ type Store interface {
 	PutCrawl(c Crawl) error
 	Index(lang string) (*index.Index, error)
 	PutIndex(ix *index.Index) error
+	// DropIndex deletes the prebuilt index of lang; absent is not an error. Called when a
+	// page of lang is written outside `index`, which makes the index stale.
+	DropIndex(lang string) error
 }
 
 // Event is one stderr status record (contract §5, $defs/event). Nil pointers are omitted.
+// Events are encoded by EncodeEvent only: Event.MarshalJSON is the one wire format.
 type Event struct {
-	Type       string   `json:"type"`
-	Lang       string   `json:"lang,omitempty"`
-	Done       *int     `json:"done,omitempty"`
-	Total      *int     `json:"total,omitempty"`
-	Failed     *int     `json:"failed,omitempty"`
-	ETASeconds *float64 `json:"eta_seconds,omitempty"` // progress events need null: see EncodeEvent
-	URL        string   `json:"url,omitempty"`
-	Attempt    int      `json:"attempt,omitempty"`
-	Message    string   `json:"message,omitempty"`
-	Hint       string   `json:"hint,omitempty"`
+	Type       string
+	Lang       string
+	Done       *int
+	Total      *int
+	Failed     *int
+	ETASeconds *float64 // progress events write null when nil
+	URL        string
+	Attempt    int
+	Message    string
+	Hint       string
 }
 
 // Emit receives events. Implementations must be safe for concurrent use.

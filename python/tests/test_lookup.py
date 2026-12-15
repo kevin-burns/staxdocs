@@ -78,7 +78,7 @@ def test_find_without_match_returns_no_hits(library):
 
 def test_index_reports_fetched_failed_and_robots_skips(library):
     result = library.build_index(["en"], workers=2)
-    assert result.catalogue == 7  # /, /cookie-notice/, label-free-reports, four Demo Notes pages
+    assert result.catalogue == 8  # /, /cookie-notice/, label-free-reports, a %-escaped path, four Demo Notes pages
     assert result.fetched == 4
     assert result.skipped == 2  # labels/, labels-overview/
     # 404s in the sitemap are missing pages, not failures: they must not make index exit 2.
@@ -86,10 +86,11 @@ def test_index_reports_fetched_failed_and_robots_skips(library):
         BASE + "/",
         BASE + "/cookie-notice/",
         BASE + "/platform/cost-and-billing/label-free-reports/",
+        BASE + "/products/demo/notes/how-tos/schl%C3%BCssel-rotieren/",
     ]
     assert result.failed == []
     progress = [e for e in library.events if e["type"] == "progress"]
-    assert progress[-1]["done"] == progress[-1]["total"] == 7
+    assert progress[-1]["done"] == progress[-1]["total"] == 8
 
 
 def test_second_index_run_is_all_304_for_stored_pages(library):
@@ -120,3 +121,70 @@ def test_index_is_partial_while_a_crawl_is_unfinished(library):
 
     library.store.put_crawl(Crawl("2026-12-15T09:00:00+00:00", False))
     assert library.find("rotate", "en", limit=1).index.complete is False
+
+
+# -- review fixes: per-language completeness, unsafe paths, raw paths ------------------------
+
+ESCAPED_PATH = "/products/demo/notes/how-tos/schl%C3%BCssel-rotieren/"
+
+
+def test_resolve_takes_the_path_as_written(library):
+    # Contract §1.4: catalogue paths keep their %-escapes, and so does what resolve is given.
+    for ref in (BASE + ESCAPED_PATH, ESCAPED_PATH):
+        assert library.resolve(ref, "en").path == ESCAPED_PATH
+    with pytest.raises(LookupError_, match="not in the catalogue"):
+        library.resolve("/products/demo/notes/how-tos/schlüssel-rotieren/", "en")
+
+
+def test_index_is_complete_only_for_the_langs_of_the_crawl(library):
+    library.build_index(["en"], workers=1)
+    assert library.store.crawl().langs == ["en"]
+    assert library.find("rotate", "en", limit=1).index.complete is True
+    de = library.find("Schlüssel", "de", limit=1)
+    assert de.index.complete is False
+    assert [e["type"] for e in library.events if e["type"] == "partial-index"] == ["partial-index"]
+
+
+def test_crawl_records_sorted_langs_once(library):
+    library.build_index(["en", "de", "en"], workers=1)
+    assert library.store.crawl().langs == ["de", "en"]
+
+
+def test_resumed_crawl_covers_the_langs_of_the_run_that_finished_it(library):
+    from staxdocs.store import Crawl
+
+    library.store.put_crawl(Crawl("2026-12-15T09:00:00+00:00", False, ["de", "en"]))
+    library.build_index(["en"], workers=1)
+    assert library.find("Schlüssel", "de", limit=1).index.complete is False
+
+
+def test_a_complete_crawl_without_langs_is_not_complete(library):
+    from staxdocs.store import Crawl
+
+    library.build_index(["en"], workers=1)
+    library.store.put_crawl(Crawl("2026-12-15T09:00:00+00:00", True))  # a cache from before langs
+    assert library.find("rotate", "en", limit=1).index.complete is False
+
+
+def test_an_unsafe_sitemap_path_fails_that_page_and_the_crawl_completes(library, clock):
+    from staxdocs.contract import Catalogue, CatalogueEntry
+    from staxdocs.store import Crawl
+
+    bad = BASE + "/a/../b/"
+    cat = library.catalogue()
+    entries = [*cat.entries, CatalogueEntry(bad, "/a/../b/", "en")]
+    library.store.put_catalogue(Catalogue(entries, cat.excluded), clock().isoformat(timespec="seconds"))
+    library.store.put_crawl(Crawl("2026-12-15T09:00:00+00:00", False, ["en"]))  # resuming: no refresh
+    result = library.build_index(["en"], workers=2)
+    assert [(f.url, f.error) for f in result.failed] == [(bad, "unsafe page path")]
+    assert result.fetched == 4
+    assert library.store.crawl().complete is True
+
+
+def test_get_of_an_unsafe_path_is_a_request_error_not_a_crash(library, clock):
+    from staxdocs.contract import Catalogue, CatalogueEntry
+
+    entry = CatalogueEntry(BASE + "/a/../b/", "/a/../b/", "en")
+    library.store.put_catalogue(Catalogue([entry], []), clock().isoformat(timespec="seconds"))
+    with pytest.raises(LookupError_, match="unsafe page path"):
+        library.outline("/a/../b/", "en")

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/gob"
 	"encoding/json"
+	"errors"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -156,5 +157,29 @@ func TestIndexUnknownLang(t *testing.T) {
 	}
 	if err := s.PutIndex(&index.Index{Lang: "../x"}); err == nil {
 		t.Error("PutIndex with a path-like lang accepted")
+	}
+}
+
+func TestDropIndexDeletesOnlyThatLang(t *testing.T) {
+	s, dir := open(t)
+	for _, lang := range []string{"en", "de"} {
+		if err := s.PutIndex(goldenIndex(t, lang)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := s.DropIndex("en"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "index-en.gob")); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("index-en.gob still there: %v", err)
+	}
+	if ix, err := s.Index("de"); ix == nil || err != nil {
+		t.Errorf("de index = %v, %v; want kept", ix, err)
+	}
+	if err := s.DropIndex("en"); err != nil {
+		t.Errorf("dropping an absent index = %v, want nil", err)
+	}
+	if err := s.DropIndex("../x"); err == nil {
+		t.Error("DropIndex with a path-like lang accepted")
 	}
 }

@@ -87,15 +87,17 @@ func (s *Store) Close() error { return s.root.Close() }
 
 // pageName maps a URL path to the file holding its page, relative to the store root.
 // Rejects what the Python reference rejects: no leading "/", "." or ".." segments, "\".
+// The error wraps lookup.ErrUnsafePath. Paths are raw, as in the sitemap: a "%2E%2E" segment
+// is an ordinary directory name here, never decoded.
 // "/a/b" and "/a/b/" are the same page; "/" is the root page.
 func pageName(p string) (string, error) {
 	if !strings.HasPrefix(p, "/") || strings.Contains(p, `\`) {
-		return "", fmt.Errorf("unsafe page path %q", p)
+		return "", fmt.Errorf("%w %q", lookup.ErrUnsafePath, p)
 	}
 	var parts []string
 	for seg := range strings.SplitSeq(p, "/") {
 		if seg == "." || seg == ".." {
-			return "", fmt.Errorf("unsafe page path %q", p)
+			return "", fmt.Errorf("%w %q", lookup.ErrUnsafePath, p)
 		}
 		if seg != "" {
 			parts = append(parts, seg)
@@ -252,8 +254,9 @@ func (s *Store) PutCatalogue(cat contract.Catalogue, retrieved string) error {
 }
 
 type crawlDoc struct {
-	Started  string `json:"started"`
-	Complete bool   `json:"complete"`
+	Started  string   `json:"started"`
+	Complete bool     `json:"complete"`
+	Langs    []string `json:"langs"` // absent in caches from before they were recorded: covers none
 }
 
 func (s *Store) Crawl() (*lookup.Crawl, error) {
@@ -262,11 +265,15 @@ func (s *Store) Crawl() (*lookup.Crawl, error) {
 	if err != nil || !ok {
 		return nil, err
 	}
-	return &lookup.Crawl{Started: d.Started, Complete: d.Complete}, nil
+	return &lookup.Crawl{Started: d.Started, Complete: d.Complete, Langs: d.Langs}, nil
 }
 
 func (s *Store) PutCrawl(c lookup.Crawl) error {
-	return s.writeJSON(crawlFile, crawlDoc{Started: c.Started, Complete: c.Complete})
+	langs := c.Langs
+	if langs == nil {
+		langs = []string{} // the contract writes [], never null
+	}
+	return s.writeJSON(crawlFile, crawlDoc{Started: c.Started, Complete: c.Complete, Langs: langs})
 }
 
 // -- file access ------------------------------------------------------------------------------

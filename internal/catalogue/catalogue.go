@@ -5,10 +5,10 @@ package catalogue
 import (
 	"encoding/xml"
 	"fmt"
-	"net/url"
 	"strings"
 
 	"github.com/kevin-burns/staxdocs/contract"
+	"github.com/kevin-burns/staxdocs/internal/urlref"
 )
 
 const (
@@ -58,9 +58,9 @@ func Load(fetch Fetch) (contract.Catalogue, error) {
 			if loc == "" {
 				continue
 			}
-			path := "/"
-			if parsed, err := url.Parse(loc); err == nil && parsed.Path != "" {
-				path = parsed.Path
+			path := urlref.Path(loc) // as written: %-escapes are kept (contract §1.4)
+			if path == "" {
+				path = "/"
 			}
 			if robots.Allowed(path) {
 				cat.Entries = append(cat.Entries, contract.CatalogueEntry{URL: loc, Path: path, Lang: LangOf(path)})

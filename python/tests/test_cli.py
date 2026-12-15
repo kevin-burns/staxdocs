@@ -62,7 +62,9 @@ def test_index_with_only_missing_pages_exits_0_and_lists_them(capsys, library):
     code, out, _ = run(capsys, library, "index", "--all", "--json")
     result = json.loads(out)
     assert code == 0
-    assert result["failed"] == [] and len(result["missing"]) == 4  # /, /cookie-notice/, /de/, label-free-reports
+    assert (
+        result["failed"] == [] and len(result["missing"]) == 5
+    )  # /, /cookie-notice/, /de/, label-free-reports, %-escaped
 
 
 def test_find_cold_cache_json_matches_golden(capsys, library):
@@ -80,3 +82,22 @@ def test_find_german_after_full_index_matches_golden(capsys, library):
     )
     assert code == 0
     assert out.encode() == golden_bytes("cli", "find-de-schluessel-rotieren.json")
+
+
+def test_keyboard_interrupt_exits_130_with_an_interrupted_event(capsys, library, site):
+    def interrupted(*_args, **_kw):
+        raise KeyboardInterrupt
+
+    site.get = interrupted
+    code, out, err = run(capsys, library, "get", EN_PATH, "--json")
+    assert code == 130 and out == ""
+    assert err == '{"type":"error","message":"interrupted"}\n'
+
+
+def test_status_events_escape_line_separators(capsys, library):
+    # Contract §3: U+2028 and U+2029 are escaped in JSON Lines events as in documents.
+    code, _, err = run(capsys, library, "get", "/x y z/", "--json")
+    assert code == 2
+    assert " " not in err and " " not in err
+    assert json.loads(err)["message"].startswith("/x y z/ is not in the catalogue")
+    assert "\\u2028" in err and "\\u2029" in err

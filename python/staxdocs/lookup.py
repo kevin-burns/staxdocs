@@ -13,12 +13,13 @@ from collections.abc import Callable
 from . import catalogue, extract, index
 from .contract import Catalogue, CatalogueEntry, Page, Section
 from .fetch import Emit, Fetcher, FetchError, Validators
-from .store import EXTRACTOR_VERSION, Crawl, Store, Stored
+from .store import EXTRACTOR_VERSION, Crawl, Store, Stored, UnsafePath
 
 BASE = catalogue.BASE
 DEEP = 5  # pages fetched on demand when the index is partial
 CATALOGUE_MAX_AGE = datetime.timedelta(days=1)
 SNIPPET = 240
+UNSAFE = "unsafe page path"  # the reason a sitemap path the store refuses is listed as failed
 
 
 class LookupError_(Exception):
@@ -147,7 +148,10 @@ class Library:
 
     def page(self, entry: CatalogueEntry) -> Stored:
         """The stored copy if retrieved today and current; otherwise a (conditional) fetch."""
-        stored = self.store.get(entry.path)
+        try:
+            stored = self.store.get(entry.path)
+        except UnsafePath as e:
+            raise LookupError_(str(e)) from e
         if stored and stored.extractor == EXTRACTOR_VERSION and stored.retrieved[:10] == self._today():
             return stored
         return self._fetch_one(entry, stored)
@@ -173,7 +177,10 @@ class Library:
                 raise LookupError_(f"{entry.url}: not UTF-8: {e}") from e
             v = resp.validators
             new = Stored(page, self._stamp(), v.etag, v.last_modified, EXTRACTOR_VERSION)
-        self.store.put(entry.path, new)
+        try:
+            self.store.put(entry.path, new)
+        except UnsafePath as e:
+            raise LookupError_(UNSAFE) from e
         return new
 
     def outline(self, ref: str, lang: str) -> OutlineResult:
@@ -219,9 +226,10 @@ class Library:
         stored = {s.page.url: s for s in self.store.all(lang)}
         indexed_paths = {urllib.parse.urlsplit(u).path for u in stored}
         crawl = self.store.crawl()
-        # Complete = the last crawl ran to the end. Not "every page stored": a sitemap page
-        # that 404s for good would otherwise keep the index partial for ever.
-        complete = bool(crawl and crawl.complete)
+        # Complete = the last crawl ran to the end and covers this lang. Not "every page
+        # stored": a sitemap page that 404s for good would otherwise keep the index partial
+        # for ever.
+        complete = bool(crawl and crawl.complete and lang in crawl.langs)
         if not complete:
             missing = [e for e in entries if e.path not in indexed_paths]
             for entry in index.rank_slugs(query, missing, lang, deep):
@@ -261,19 +269,24 @@ class Library:
         crawl = self.store.crawl()
         resuming = crawl is not None and not crawl.complete
         started = crawl.started if resuming else self._stamp()
+        covered = sorted(set(langs))
         if not resuming:
-            self.store.put_crawl(Crawl(started, False))
+            self.store.put_crawl(Crawl(started, False, covered))
         cat = self.catalogue(refresh=not resuming)
         entries = [e for e in cat.entries if e.lang in langs]
         todo: list[tuple[CatalogueEntry, Stored | None]] = []
+        failed: list[Failure] = []
         for e in entries:
-            s = self.store.get(e.path)
+            try:
+                s = self.store.get(e.path)
+            except UnsafePath:  # sitemap input we cannot store: this page fails, the run goes on
+                failed.append(Failure(e.url, UNSAFE))
+                continue
             if resuming and s and s.extractor == EXTRACTOR_VERSION and s.retrieved >= started:
                 continue  # done earlier in this same crawl
             todo.append((e, s if s and s.extractor == EXTRACTOR_VERSION else None))
         by_url = {e.url: (e, s) for e, s in todo}
         fetched = unchanged = 0
-        failed: list[Failure] = []
         missing: list[str] = []
         total, last = len(todo), 0.0
         work = ((e.url, Validators(s.etag, s.last_modified) if s else None) for e, s in todo)
@@ -306,7 +319,7 @@ class Library:
                         "eta_seconds": eta,
                     }
                 )
-        self.store.put_crawl(Crawl(started, True))  # ran to the end; failures are in the result
+        self.store.put_crawl(Crawl(started, True, covered))  # ran to the end; failures are in the result
         skipped = sum(1 for path in cat.excluded if catalogue.lang_of(path) in langs)
         return IndexResult(
             langs,

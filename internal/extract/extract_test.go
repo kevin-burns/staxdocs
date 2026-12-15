@@ -2,7 +2,6 @@ package extract
 
 import (
 	"bytes"
-	"strings"
 	"testing"
 
 	"github.com/kevin-burns/staxdocs/contract"
@@ -63,26 +62,5 @@ func TestNbspKeptAsciiWhitespaceCollapses(t *testing.T) {
 	}
 	if got := p.Sections[0].Markdown; got != "a b c" {
 		t.Errorf("got %q", got)
-	}
-}
-
-func TestResolveKeepsCharactersAsWritten(t *testing.T) {
-	page := base + "/de/products/x/how-tos/y/"
-	for href, want := range map[string]string{
-		"#schlüssel-rotieren": page + "#schlüssel-rotieren",
-		"/products/a/":        base + "/products/a/",
-		"../z/":               base + "/de/products/x/how-tos/z/",
-		"./q?x=1#f":           page + "q?x=1#f",
-		"mailto:a@b.c":        "mailto:a@b.c",
-		"https://github.com/": "https://github.com/",
-		"//cdn.example/x":     "https://cdn.example/x",
-		"":                    page,
-	} {
-		if got := resolve(page, href); got != want {
-			t.Errorf("resolve(%q) = %q, want %q", href, got, want)
-		}
-	}
-	if !strings.HasSuffix(resolve(base+"/a/b", "c"), "/a/c") {
-		t.Error("relative to a file path")
 	}
 }

@@ -1,4 +1,8 @@
-package extract
+// Package urlref reads and joins URL references the way Python's urlsplit and urljoin do:
+// by hand, without adding or removing percent-encoding (contract §1.4, §2.4). net/url
+// decodes Path and its String() re-encodes, so neither keeps a URL as written. It has no
+// dependencies and no I/O.
+package urlref
 
 import (
 	"regexp"
@@ -7,10 +11,10 @@ import (
 
 var schemeRE = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9+.\-]*:`)
 
-// resolve joins href onto base by RFC 3986 §5.2 without adding or removing percent-
+// Resolve joins href onto base by RFC 3986 §5.2 without adding or removing percent-
 // encoding (contract §2.4). net/url's String() would encode `#schlüssel-rotieren`, and
 // the Python reference (urljoin) keeps it as written; the goldens are shared.
-func resolve(base, href string) string {
+func Resolve(base, href string) string {
 	if href == "" {
 		return base
 	}
@@ -67,4 +71,45 @@ func removeDotSegments(p string) string {
 		}
 	}
 	return strings.Join(out, "/")
+}
+
+// Path is the path of rawURL as written, percent-encoding kept (Python's urlsplit(u).path):
+// "" when there is none. Everything after the authority up to the first ? or #.
+func Path(rawURL string) string {
+	_, rest, ok := strings.Cut(rawURL, "://")
+	if !ok {
+		rest = rawURL
+	}
+	i := strings.IndexByte(rest, '/')
+	if i < 0 {
+		return ""
+	}
+	p := rest[i:]
+	if j := strings.IndexAny(p, "?#"); j >= 0 {
+		p = p[:j]
+	}
+	return p
+}
+
+// Hostname is the host of rawURL without port or userinfo, lower-cased.
+func Hostname(rawURL string) string {
+	_, rest, ok := strings.Cut(rawURL, "://")
+	if !ok {
+		return ""
+	}
+	if i := strings.IndexAny(rest, "/?#"); i >= 0 {
+		rest = rest[:i]
+	}
+	if i := strings.LastIndexByte(rest, '@'); i >= 0 {
+		rest = rest[i+1:]
+	}
+	if strings.HasPrefix(rest, "[") { // IPv6 literal
+		if i := strings.IndexByte(rest, ']'); i >= 0 {
+			return strings.ToLower(rest[1:i])
+		}
+	}
+	if i := strings.LastIndexByte(rest, ':'); i >= 0 {
+		rest = rest[:i]
+	}
+	return strings.ToLower(rest)
 }

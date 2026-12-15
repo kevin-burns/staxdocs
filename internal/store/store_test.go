@@ -1,10 +1,12 @@
 package store
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -181,15 +183,29 @@ func TestNilCollectionsEncodeEmpty(t *testing.T) {
 func TestPathSafety(t *testing.T) {
 	s, dir := open(t)
 	for _, p := range []string{"", "a/b", "/a/../b", "/..", "/a/./b", "/./", `/a\b`, "/a/.."} {
-		if err := s.Put(p, lookup.Stored{}); err == nil {
-			t.Errorf("Put(%q) accepted", p)
+		if err := s.Put(p, lookup.Stored{}); !errors.Is(err, lookup.ErrUnsafePath) {
+			t.Errorf("Put(%q) = %v, want lookup.ErrUnsafePath", p, err)
 		}
-		if _, err := s.Get(p); err == nil {
-			t.Errorf("Get(%q) accepted", p)
+		if _, err := s.Get(p); !errors.Is(err, lookup.ErrUnsafePath) {
+			t.Errorf("Get(%q) = %v, want lookup.ErrUnsafePath", p, err)
 		}
 	}
 	if _, err := os.Stat(filepath.Join(filepath.Dir(dir), "b")); err == nil {
 		t.Error("something was written outside the store")
+	}
+}
+
+// Paths are raw, as in the sitemap: %2E%2E is a directory name, not a traversal.
+func TestPercentEncodedDotsAreAnOrdinaryName(t *testing.T) {
+	s, dir := open(t)
+	if err := s.Put("/a/%2E%2E/b/", lookup.Stored{Retrieved: "x"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "pages", "a", "%2E%2E", "b", "index.json")); err != nil {
+		t.Error(err)
+	}
+	if got, err := s.Get("/a/%2E%2E/b/"); err != nil || got == nil || got.Retrieved != "x" {
+		t.Errorf("Get = %+v, %v", got, err)
 	}
 }
 
@@ -296,7 +312,7 @@ func TestCatalogueAndCrawl(t *testing.T) {
 	if err := s.PutCatalogue(cat, "2026-12-15T10:00:00Z"); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.PutCrawl(lookup.Crawl{Started: "2026-12-15T10:00:00Z", Complete: true}); err != nil {
+	if err := s.PutCrawl(lookup.Crawl{Started: "2026-12-15T10:00:00Z", Complete: true, Langs: []string{"de", "en"}}); err != nil {
 		t.Fatal(err)
 	}
 	wantCat := `{
@@ -314,7 +330,7 @@ func TestCatalogueAndCrawl(t *testing.T) {
 	if got := read(t, dir, "catalogue.json"); got != wantCat {
 		t.Errorf("catalogue.json:\n%s", got)
 	}
-	wantCrawl := "{\n  \"started\": \"2026-12-15T10:00:00Z\",\n  \"complete\": true\n}\n"
+	wantCrawl := "{\n  \"started\": \"2026-12-15T10:00:00Z\",\n  \"complete\": true,\n  \"langs\": [\n    \"de\",\n    \"en\"\n  ]\n}\n"
 	if got := read(t, dir, "crawl.json"); got != wantCrawl {
 		t.Errorf("crawl.json:\n%s", got)
 	}
@@ -322,7 +338,30 @@ func TestCatalogueAndCrawl(t *testing.T) {
 	if err != nil || gotCat == nil || retrieved != "2026-12-15T10:00:00Z" || len(gotCat.Entries) != 1 || gotCat.Entries[0] != cat.Entries[0] {
 		t.Errorf("catalogue = %+v %q %v", gotCat, retrieved, err)
 	}
-	if c, err := s.Crawl(); err != nil || c == nil || !c.Complete || c.Started != "2026-12-15T10:00:00Z" {
+	if c, err := s.Crawl(); err != nil || c == nil || !c.Complete || c.Started != "2026-12-15T10:00:00Z" || !slices.Equal(c.Langs, []string{"de", "en"}) {
+		t.Errorf("crawl = %+v %v", c, err)
+	}
+}
+
+func TestCrawlWithoutLangsEncodesEmptyList(t *testing.T) {
+	s, dir := open(t)
+	if err := s.PutCrawl(lookup.Crawl{Started: "t"}); err != nil {
+		t.Fatal(err)
+	}
+	if got := read(t, dir, "crawl.json"); !strings.Contains(got, `"langs": []`) {
+		t.Errorf("crawl.json:\n%s", got)
+	}
+}
+
+// A crawl.json written before langs existed still reads, and covers no language.
+func TestCrawlFromBeforeLangsReadsAsCoveringNone(t *testing.T) {
+	s, dir := open(t)
+	old := "{\n  \"started\": \"2026-12-15T10:00:00Z\",\n  \"complete\": true\n}\n"
+	if err := os.WriteFile(filepath.Join(dir, "crawl.json"), []byte(old), filePerm); err != nil {
+		t.Fatal(err)
+	}
+	c, err := s.Crawl()
+	if err != nil || c == nil || !c.Complete || len(c.Langs) != 0 {
 		t.Errorf("crawl = %+v %v", c, err)
 	}
 }

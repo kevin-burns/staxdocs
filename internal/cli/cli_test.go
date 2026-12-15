@@ -9,6 +9,8 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"syscall"
@@ -27,8 +29,9 @@ const enPath = "/products/demo/notes/how-tos/rotate-notes-keys/"
 // ETag = first 16 hex digits of the body's sha256, a matching If-None-Match gets 304, a
 // missing fixture file is a 404, and fail[url] fails a URL with that status.
 type siteFetcher struct {
-	mu   sync.Mutex
-	fail map[string]int
+	mu    sync.Mutex
+	fail  map[string]int
+	extra []string // URLs the sitemap lists after the fixture's own
 }
 
 func (f *siteFetcher) Get(ctx context.Context, url string, v *lookup.Validators) (lookup.Response, error) {
@@ -47,6 +50,13 @@ func (f *siteFetcher) Get(ctx context.Context, url string, v *lookup.Validators)
 	}
 	if err != nil {
 		return lookup.Response{}, &lookup.FetchError{URL: url, Reason: err.Error()}
+	}
+	if url == "https://docs.stackit.cloud/sitemap-0.xml" && len(f.extra) > 0 {
+		var more strings.Builder
+		for _, u := range f.extra {
+			more.WriteString("<url><loc>" + u + "</loc></url>")
+		}
+		body = []byte(strings.Replace(string(body), "</urlset>", more.String()+"</urlset>", 1))
 	}
 	sum := sha256.Sum256(body)
 	etag := `"` + hex.EncodeToString(sum[:])[:16] + `"`
@@ -252,9 +262,39 @@ func TestIndexWithOnlyMissingPagesExits0AndListsThem(t *testing.T) {
 	if err := json.Unmarshal([]byte(out), &r); err != nil {
 		t.Fatal(err)
 	}
-	// /, /cookie-notice/, /de/, label-free-reports
-	if code != ExitOK || r.Failed == nil || len(r.Failed) != 0 || len(r.Missing) != 4 {
+	// /, /cookie-notice/, /de/, label-free-reports, the %-escaped path
+	if code != ExitOK || r.Failed == nil || len(r.Failed) != 0 || len(r.Missing) != 5 {
 		t.Fatalf("exit %d, result %+v", code, r)
+	}
+}
+
+// A sitemap path the store refuses (contract §4.3) fails that page, not the run: the good
+// pages are stored, the crawl completes, and the exit code is the contract's for a failure.
+func TestUnsafeSitemapPathIsAPerPageFailureAndTheCrawlCompletes(t *testing.T) {
+	e := newEnv(t)
+	const bad = "https://docs.stackit.cloud/a/../b/"
+	e.site.extra = []string{bad}
+	code, out, stderr := e.run("index", "--json")
+	var r struct {
+		Fetched int `json:"fetched"`
+		Failed  []struct{ URL, Error string }
+	}
+	if err := json.Unmarshal([]byte(out), &r); err != nil {
+		t.Fatalf("stdout %q: %v", out, err)
+	}
+	if code != ExitFail || r.Fetched != 4 || len(r.Failed) != 1 || r.Failed[0].URL != bad || r.Failed[0].Error != "unsafe page path" {
+		t.Fatalf("exit %d, result %+v, stderr %s", code, r, stderr)
+	}
+	crawl, err := os.ReadFile(filepath.Join(e.dir, "crawl.json"))
+	if err != nil || !strings.Contains(string(crawl), `"complete": true`) || !strings.Contains(string(crawl), `"en"`) {
+		t.Errorf("crawl.json %q, %v", crawl, err)
+	}
+	if got := events(t, stderr); got[len(got)-1]["type"] != "done" {
+		t.Errorf("last event %v, want done", got[len(got)-1])
+	}
+	// The good pages are usable afterwards.
+	if code, _, stderr := e.run("get", enPath); code != ExitOK {
+		t.Errorf("get after the crawl: exit %d, stderr %s", code, stderr)
 	}
 }
 

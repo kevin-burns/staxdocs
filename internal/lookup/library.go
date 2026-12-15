@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"net/url"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -13,6 +12,7 @@ import (
 	"github.com/kevin-burns/staxdocs/internal/catalogue"
 	"github.com/kevin-burns/staxdocs/internal/extract"
 	"github.com/kevin-burns/staxdocs/internal/index"
+	"github.com/kevin-burns/staxdocs/internal/urlref"
 )
 
 const (
@@ -117,11 +117,7 @@ func (l *Library) Catalogue(ctx context.Context, refresh bool) (contract.Catalog
 func (l *Library) Resolve(ctx context.Context, ref, lang string) (contract.CatalogueEntry, error) {
 	path := ref
 	if strings.HasPrefix(ref, "http://") || strings.HasPrefix(ref, "https://") {
-		u, err := url.Parse(ref)
-		if err != nil {
-			return contract.CatalogueEntry{}, fail("%s: not a URL: %v", ref, err)
-		}
-		path = u.Path // decoded, as internal/catalogue stores paths
+		path = urlref.Path(ref) // as written, as internal/catalogue stores paths
 	}
 	if trimmed := strings.Trim(path, "/"); trimmed != "" {
 		path = "/" + trimmed + "/"
@@ -181,7 +177,16 @@ func (l *Library) fetchOne(ctx context.Context, entry contract.CatalogueEntry, s
 		}
 		return Stored{}, &Error{err.Error()}
 	}
-	return l.absorb(entry, cur, resp)
+	next, err := l.absorb(entry, cur, resp)
+	if err != nil {
+		return Stored{}, err
+	}
+	// A page written outside `index` makes the prebuilt index of its lang stale (§7.3);
+	// `find` rebuilds it from the stored pages.
+	if err := l.store.DropIndex(entry.Lang); err != nil {
+		return Stored{}, err
+	}
+	return next, nil
 }
 
 // absorb turns a response into the stored page: a 304 renews the current copy, a 200 is
@@ -304,19 +309,17 @@ func (l *Library) Find(ctx context.Context, query, lang string, limit int) (cont
 	if err != nil {
 		return contract.FindResult{}, err
 	}
-	// Complete = the last crawl ran to the end. Not "every page stored": a sitemap page
-	// that 404s for good would otherwise keep the index partial for ever.
-	complete := crawl != nil && crawl.Complete
+	// Complete = the last crawl ran to the end and covers lang (§7.3). Not "every page
+	// stored": a sitemap page that 404s for good would otherwise keep the index partial for
+	// ever.
+	complete := crawl != nil && crawl.Complete && contains(crawl.Langs, lang)
 	var ix *index.Index
 	if complete {
-		if ix, err = l.store.Index(lang); err != nil {
+		if ix, err = l.completeIndex(lang); err != nil {
 			return contract.FindResult{}, err
 		}
-	}
-	if ix == nil { // partial, or complete without a prebuilt index for this lang
-		if ix, err = l.indexStored(ctx, query, lang, entries, complete); err != nil {
-			return contract.FindResult{}, err
-		}
+	} else if ix, err = l.indexStored(ctx, query, lang, entries); err != nil {
+		return contract.FindResult{}, err
 	}
 	ranked := ix.Rank(query, limit)
 	hits := make([]contract.Hit, 0, len(ranked))
@@ -329,61 +332,102 @@ func (l *Library) Find(ctx context.Context, query, lang string, limit int) (cont
 		Hits:  hits}, nil
 }
 
-// indexStored builds an in-memory index of the stored pages of lang, after fetching the
-// Deep best slug matches among the unstored ones when the index is partial.
-func (l *Library) indexStored(ctx context.Context, query, lang string, entries []contract.CatalogueEntry,
-	complete bool) (*index.Index, error) {
+// completeIndex is the prebuilt index of lang. A page written since `index` dropped it
+// (DropIndex), in which case it is rebuilt from the stored pages and stored again.
+func (l *Library) completeIndex(lang string) (*index.Index, error) {
+	ix, err := l.store.Index(lang)
+	if err != nil || ix != nil {
+		return ix, err
+	}
 	all, err := l.store.All(lang)
 	if err != nil {
 		return nil, err
 	}
-	var order []string
-	stored := map[string]Stored{}
-	put := func(s Stored) {
-		if _, ok := stored[s.Page.URL]; !ok {
-			order = append(order, s.Page.URL)
-		}
-		stored[s.Page.URL] = s
+	ix = buildIndex(lang, newPageSet(all))
+	return ix, l.store.PutIndex(ix)
+}
+
+// indexStored builds an in-memory index of the stored pages of lang, after fetching the
+// Deep best slug matches among the unstored ones: the index is partial.
+func (l *Library) indexStored(ctx context.Context, query, lang string, entries []contract.CatalogueEntry,
+) (*index.Index, error) {
+	all, err := l.store.All(lang)
+	if err != nil {
+		return nil, err
 	}
+	stored := newPageSet(all)
+	indexed := map[string]bool{}
+	for _, s := range stored.list() {
+		indexed[urlref.Path(s.Page.URL)] = true
+	}
+	var missing []contract.CatalogueEntry
+	for _, e := range entries {
+		if !indexed[e.Path] {
+			missing = append(missing, e)
+		}
+	}
+	for _, entry := range index.RankSlugs(query, missing, lang, Deep) {
+		s, err := l.fetchOne(ctx, entry, nil)
+		if err != nil {
+			var le *Error
+			if !errors.As(err, &le) {
+				return nil, err
+			}
+			l.emit(Event{Type: "error", Message: le.Error()})
+			continue
+		}
+		stored.put(s)
+	}
+	l.emit(Event{
+		Type: "partial-index",
+		Message: fmt.Sprintf("index is partial (%d of %d %s pages); results may miss pages",
+			stored.len(), len(entries), lang),
+		Hint: partialHint,
+	})
+	return buildIndex(lang, stored), nil
+}
+
+// pageSet is the stored pages keyed by page URL, in the order each URL first appeared with
+// the last value winning: the reference's `{s.page.url: s for s in ...}`. Two catalogue
+// paths that redirect to one URL are one page.
+type pageSet struct {
+	order []string
+	by    map[string]Stored
+}
+
+func newPageSet(all []Stored) *pageSet {
+	p := &pageSet{by: make(map[string]Stored, len(all))}
 	for _, s := range all {
-		put(s)
+		p.put(s)
 	}
-	if !complete {
-		indexed := map[string]bool{}
-		for u := range stored {
-			indexed[urlPath(u)] = true
-		}
-		var missing []contract.CatalogueEntry
-		for _, e := range entries {
-			if !indexed[e.Path] {
-				missing = append(missing, e)
-			}
-		}
-		for _, entry := range index.RankSlugs(query, missing, lang, Deep) {
-			s, err := l.fetchOne(ctx, entry, nil)
-			if err != nil {
-				var le *Error
-				if !errors.As(err, &le) {
-					return nil, err
-				}
-				l.emit(Event{Type: "error", Message: le.Error()})
-				continue
-			}
-			put(s)
-		}
-		l.emit(Event{
-			Type: "partial-index",
-			Message: fmt.Sprintf("index is partial (%d of %d %s pages); results may miss pages",
-				len(stored), len(entries), lang),
-			Hint: partialHint,
-		})
+	return p
+}
+
+func (p *pageSet) put(s Stored) {
+	if _, ok := p.by[s.Page.URL]; !ok {
+		p.order = append(p.order, s.Page.URL)
 	}
-	inputs := make([]index.Input, 0, len(order))
-	for _, u := range order {
-		s := stored[u]
+	p.by[s.Page.URL] = s
+}
+
+func (p *pageSet) len() int { return len(p.order) }
+
+func (p *pageSet) list() []Stored {
+	out := make([]Stored, 0, len(p.order))
+	for _, u := range p.order {
+		out = append(out, p.by[u])
+	}
+	return out
+}
+
+// buildIndex is the one way an index is made from stored pages, whether prebuilt by `index`,
+// rebuilt by `find` or built in memory while partial.
+func buildIndex(lang string, pages *pageSet) *index.Index {
+	inputs := make([]index.Input, 0, pages.len())
+	for _, s := range pages.list() {
 		inputs = append(inputs, index.Input{Page: s.Page, Retrieved: date(s.Retrieved)})
 	}
-	return index.Build(lang, inputs), nil
+	return index.Build(lang, inputs)
 }
 
 // -- time --------------------------------------------------------------------------------------

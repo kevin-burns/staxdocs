@@ -7,23 +7,35 @@ permissions:
   contents: read
 jobs:
   go:
-    runs-on: ubuntu-latest
+    # goreleaser ships darwin and windows binaries: the tests run on all three. The race
+    # detector, vet and the linters run on ubuntu only; they check the code, not the OS.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
           go-version-file: go.mod
           check-latest: true
-      - run: go vet ./...
-      - run: go test -race ./...
+      - run: go test ./...
+      - if: matrix.os == 'ubuntu-latest'
+        run: go vet ./...
+      - if: matrix.os == 'ubuntu-latest'
+        run: go test -race ./...
       - name: golangci-lint
+        if: matrix.os == 'ubuntu-latest'
         uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9
         with:
           version: v2.16.0
       # No -exclude flags: findings are fixed in code, never suppressed.
       - name: gosec
+        if: matrix.os == 'ubuntu-latest'
         run: go run github.com/securego/gosec/v2/cmd/gosec@v2.30.0 -quiet ./...
       - name: govulncheck
+        if: matrix.os == 'ubuntu-latest'
         run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
 
   # The Python reference implementation shares the goldens with the Go port.

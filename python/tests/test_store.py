@@ -33,3 +33,27 @@ def test_all_selects_by_url_locale_not_content_language(tmp_path):
     store.put("/de/a/", _stored("https://docs.stackit.cloud/de/a/", "en"))  # fallback
     assert [s.page.url for s in store.all("en")] == ["https://docs.stackit.cloud/a/"]
     assert [s.page.url for s in store.all("de")] == ["https://docs.stackit.cloud/de/a/"]
+
+
+def test_unsafe_path_has_its_own_type(tmp_path):
+    from staxdocs.store import UnsafePath
+
+    with pytest.raises(UnsafePath):
+        Store(tmp_path).get("/a/../b/")
+
+
+def test_percent_encoded_dots_are_an_ordinary_name(tmp_path):
+    store = Store(tmp_path)
+    store.put("/a/%2E%2E/b/", _stored("https://docs.stackit.cloud/a/%2E%2E/b/"))
+    assert store.get("/a/%2E%2E/b/") is not None
+
+
+def test_crawl_roundtrips_langs_and_old_files_cover_none(tmp_path):
+    from staxdocs.store import Crawl
+
+    store = Store(tmp_path)
+    store.put_crawl(Crawl("t", True, ["de", "en"]))
+    assert store.crawl() == Crawl("t", True, ["de", "en"])
+    assert '"langs": [\n    "de",\n    "en"\n  ]' in (tmp_path / "crawl.json").read_text()
+    (tmp_path / "crawl.json").write_text('{\n  "started": "t",\n  "complete": true\n}\n')
+    assert store.crawl() == Crawl("t", True, [])
