@@ -233,6 +233,9 @@ What the server does:
   second text item that says the index is partial. Ask the user to run `staxdocs index --all`.
 - stdout carries the protocol and nothing else. Events go to stderr as JSON Lines. There is no
   `done` event.
+- The server speaks MCP protocol versions 2024-11-05 to 2026-07-28. A client of 2026-07-28
+  does not send `initialize`. It puts the protocol version and its capabilities in the `_meta`
+  of each request. Both kinds of client get the same tools and results.
 - The server runs one tool call at a time. It ends at the end of stdin or on Ctrl-C. At the
   end of stdin, it first sends the replies that it owes. It waits at most 10 seconds for them.
 

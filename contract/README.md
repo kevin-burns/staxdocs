@@ -224,6 +224,13 @@ mode; this section binds the Go binary only. Server name `staxdocs`, version the
   failed (not for a call that was cancelled or an argument that failed validation); there is
   no `done` event. A `partial-index` notice is also a second text item of
   the `find` result, so that the agent sees it.
+- Protocol versions: 2024-11-05 to 2026-07-28 (the SDK's list). A client of an earlier version
+  starts with `initialize`. A client of 2026-07-28 sends no `initialize`: each request
+  carries `io.modelcontextprotocol/protocolVersion` and
+  `io.modelcontextprotocol/clientCapabilities` (and optionally
+  `io.modelcontextprotocol/clientInfo`) in `params._meta`. It may probe with `server/discover`.
+  A request that names a version the server does not serve gets the error -32022 with the
+  versions the server does serve. Both kinds of client get the same tools and results.
 - Tool calls run one at a time.
 - The end of stdin ends the server once every call read before it has its reply, but waits
   at most 10 seconds: calls still unanswered then are dropped, with one `error` event that

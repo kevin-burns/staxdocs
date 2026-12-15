@@ -143,6 +143,102 @@ func TestMCPModeOverPipes(t *testing.T) {
 	}
 }
 
+// meta is the _meta of a request of protocol version 2026-07-28, which has no initialize
+// handshake: each request says its version and the client's capabilities itself. The keys
+// are the SDK's MetaKeyProtocolVersion, MetaKeyClientInfo and MetaKeyClientCapabilities
+// (go-sdk v1.9.1, mcp/protocol.go:2448-2456), which it reads in mcp/shared.go:650-688.
+func meta(version string) string {
+	return `"_meta":{"io.modelcontextprotocol/protocolVersion":"` + version + `",` +
+		`"io.modelcontextprotocol/clientInfo":{"name":"smoke","version":"0"},` +
+		`"io.modelcontextprotocol/clientCapabilities":{}}`
+}
+
+// statelessRun is `staxdocs mcp` fed these lines and then the end of stdin, with no
+// initialize before them. It must exit 0 within a few seconds, well inside the 10 s the
+// drain waits for a call that never finishes: a hang here would be a lost reply. It gives
+// the replies by id, and stderr.
+func statelessRun(t *testing.T, dir string, lines ...string) (map[float64]map[string]any, string) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+	defer cancel()
+	cmd := run(ctx, dir)
+	cmd.Stdin = strings.NewReader(strings.Join(lines, "\n") + "\n")
+	var stdout, stderr bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &stdout, &stderr
+	if err := cmd.Run(); err != nil {
+		t.Fatalf("staxdocs mcp: %v, stderr %s, stdout %s", err, stderr.String(), stdout.String())
+	}
+	replies := map[float64]map[string]any{}
+	sc := bufio.NewScanner(&stdout)
+	sc.Buffer(nil, 1<<24)
+	for sc.Scan() {
+		var msg map[string]any
+		if err := json.Unmarshal(sc.Bytes(), &msg); err != nil || msg["jsonrpc"] != "2.0" {
+			t.Fatalf("stdout line %q is not a JSON-RPC message", sc.Text())
+		}
+		id, _ := msg["id"].(float64)
+		replies[id] = msg
+	}
+	return replies, stderr.String()
+}
+
+// The binary serves a client of protocol version 2026-07-28, which sends no initialize: every
+// request carries its version and capabilities in _meta, and the end of stdin still waits for
+// each reply (the drain keys on the JSON-RPC id, which this protocol keeps).
+func TestMCPModeServesAStatelessClientOverPipes(t *testing.T) {
+	dir := build(t)
+	fixtureCache(t, filepath.Join(dir, "cache"))
+	m := meta("2026-07-28")
+	replies, stderr := statelessRun(t, dir,
+		`{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{`+m+`}}`,
+		`{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{`+m+`}}`,
+		`{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"find","arguments":{"query":"rotate key","limit":1},`+m+`}}`,
+		`{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"get","arguments":{"page":"/products/demo/notes/how-tos/rotate-notes-keys/"},`+m+`}}`,
+		`{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"section","arguments":{"page":"/products/demo/notes/how-tos/rotate-notes-keys/","section":"#rotate-the-key"},`+m+`}}`)
+	if stderr != "" {
+		t.Errorf("stderr %q, want nothing", stderr)
+	}
+	if len(replies) != 5 {
+		t.Fatalf("replies %v, want ids 1 to 5", replies)
+	}
+	for id, r := range replies {
+		if r["error"] != nil || r["result"] == nil {
+			t.Errorf("reply %v: %v, want a result", id, r)
+		}
+	}
+	res1, _ := replies[1]["result"].(map[string]any)
+	versions, _ := res1["supportedVersions"].([]any)
+	if len(versions) == 0 || versions[0] != "2026-07-28" {
+		t.Errorf("server/discover supportedVersions %v, want 2026-07-28 first", versions)
+	}
+	res2, _ := replies[2]["result"].(map[string]any)
+	if tools, _ := res2["tools"].([]any); len(tools) != 3 {
+		t.Errorf("tools %v, want find, get, section", tools)
+	}
+	for _, id := range []float64{3, 4, 5} {
+		res, _ := replies[id]["result"].(map[string]any)
+		if res["isError"] == true || res["structuredContent"] == nil {
+			t.Errorf("reply %v: %v, want a tool result", id, res)
+		}
+	}
+}
+
+// A request that names a protocol version the server does not serve is answered with the
+// SEP-2575 error -32022 and the versions it does serve, not left unanswered, and the end of
+// stdin does not hang on it.
+func TestMCPModeAnswersAnUnknownStatelessVersion(t *testing.T) {
+	dir := build(t)
+	fixtureCache(t, filepath.Join(dir, "cache"))
+	replies, _ := statelessRun(t, dir,
+		`{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{`+meta("2099-01-01")+`}}`)
+	e, _ := replies[1]["error"].(map[string]any)
+	data, _ := e["data"].(map[string]any)
+	supported, _ := data["supported"].([]any)
+	if e["code"] != float64(-32022) || len(supported) == 0 || data["requested"] != "2099-01-01" {
+		t.Errorf("reply %v, want error -32022 with the supported versions", replies[1])
+	}
+}
+
 // Ctrl-C ends a server whose stdin is still open with exit 0.
 func TestMCPModeEndsOnInterrupt(t *testing.T) {
 	if runtime.GOOS == "windows" {

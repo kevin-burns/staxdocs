@@ -98,8 +98,14 @@ func newFixture(t *testing.T) *fixture {
 	return f
 }
 
-// client connects an SDK client to the fixture's server over the in-memory transport.
-func (f *fixture) client(t *testing.T) *sdk.ClientSession {
+// client connects an SDK client to the fixture's server over the in-memory transport. The
+// SDK client asks for its newest protocol version, 2026-07-28; clientAt asks for another.
+func (f *fixture) client(t *testing.T) *sdk.ClientSession { return f.clientAt(t, "") }
+
+// clientAt is client at protocol version v ("": the SDK's newest). It fails the test if the
+// session ends up at another version: a client that asks for 2025-06-18 must have done the
+// initialize handshake, and one that asks for 2026-07-28 must not have.
+func (f *fixture) clientAt(t *testing.T, v string) *sdk.ClientSession {
 	t.Helper()
 	ctx := context.Background()
 	srv, err := f.srv.server(f.lib)
@@ -111,7 +117,8 @@ func (f *fixture) client(t *testing.T) *sdk.ClientSession {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cs, err := sdk.NewClient(&sdk.Implementation{Name: "test", Version: "0"}, nil).Connect(ctx, ct, nil)
+	cs, err := sdk.NewClient(&sdk.Implementation{Name: "test", Version: "0"}, nil).
+		Connect(ctx, ct, &sdk.ClientSessionOptions{ProtocolVersion: v})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -119,8 +126,16 @@ func (f *fixture) client(t *testing.T) *sdk.ClientSession {
 		_ = cs.Close()
 		_ = ss.Wait()
 	})
+	if got := cs.InitializeResult().ProtocolVersion; v != "" && got != v {
+		t.Fatalf("session at protocol version %s, want %s", got, v)
+	}
 	return cs
 }
+
+// versions are the protocol versions the tool tests run at: the last one with the
+// initialize handshake that staxdocs was first tested with, and the stateless one of the
+// 2026-07-28 revision, where every request carries its version and capabilities in _meta.
+var versions = []string{"2025-06-18", "2026-07-28"}
 
 func call(t *testing.T, cs *sdk.ClientSession, name string, args map[string]any) *sdk.CallToolResult {
 	t.Helper()
@@ -194,7 +209,14 @@ const (
 // tools/list is exactly find, get and section (index is not a tool), read-only, with these
 // input schemas and the contract's result shapes as output schemas.
 func TestToolsListIsFindGetSectionWithTheirSchemas(t *testing.T) {
-	res, err := newFixture(t).client(t).ListTools(context.Background(), nil)
+	for _, v := range versions {
+		t.Run(v, func(t *testing.T) { toolsList(t, v) })
+	}
+}
+
+func toolsList(t *testing.T, v string) {
+	t.Helper()
+	res, err := newFixture(t).clientAt(t, v).ListTools(context.Background(), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -270,58 +292,68 @@ func contractDef(t *testing.T, name string) map[string]any {
 // Each tool gives the CLI's --json stdout byte for byte as its first text item, and the same
 // result as structured content, for the library state of internal/cli's golden tests.
 func TestToolsMatchCLIGoldens(t *testing.T) {
-	cases := []struct {
-		golden  string
-		index   bool // `index --all` first
-		tool    string
-		args    map[string]any
-		partial bool
-		encode  func(*testing.T, any) string
-	}{
-		// lang left out: the input schema's default "en" applies.
-		{"cli/get-en-rotate-notes-keys.json", false, "get", map[string]any{"page": enPath}, false,
-			reencode[contract.OutlineResult]},
-		{"cli/section-en-rotate-the-key.json", false, "section",
-			map[string]any{"page": enPath, "section": "#rotate-the-key", "lang": "en"}, false,
-			reencode[contract.SectionResult]},
-		{"cli/find-en-create-a-notebook.json", false, "find",
-			map[string]any{"query": "create a notebook", "limit": 3}, true, reencode[contract.FindResult]},
-		{"cli/find-de-schluessel-rotieren.json", true, "find",
-			map[string]any{"query": "Sicherung Schlüssel rotieren", "lang": "de", "limit": 2}, false,
-			reencode[contract.FindResult]},
+	for _, v := range versions {
+		for _, c := range goldenCases {
+			t.Run(v+"/"+c.golden, func(t *testing.T) { c.check(t, v) })
+		}
 	}
-	for _, c := range cases {
-		t.Run(c.golden, func(t *testing.T) {
-			f := newFixture(t)
-			if c.index {
-				if _, err := f.lib.BuildIndex(context.Background(), []string{"en", "de"}, 0); err != nil {
-					t.Fatal(err)
-				}
-			}
-			res := call(t, f.client(t), c.tool, c.args)
-			got := texts(t, res)
-			if res.IsError || len(got) == 0 {
-				t.Fatalf("isError %v, content %q", res.IsError, got)
-			}
-			want := golden(t, c.golden)
-			if got[0] != want {
-				t.Errorf("text\n%s\nwant\n%s", got[0], want)
-			}
-			if s := c.encode(t, res.StructuredContent); s != want {
-				t.Errorf("structured content\n%s\nwant\n%s", s, want)
-			}
-			if c.partial {
-				if len(got) != 2 || !strings.Contains(got[1], "index is partial") ||
-					!strings.Contains(got[1], "staxdocs index --all") || !strings.Contains(got[1], "ask the user") {
-					t.Errorf("content %q, want the JSON and then the partial-index notice", got)
-				}
-				if evs := f.stderr.of("partial-index"); len(evs) != 1 {
-					t.Errorf("stderr partial-index events %v, want one", evs)
-				}
-			} else if len(got) != 1 {
-				t.Errorf("content %q, want the JSON only", got)
-			}
-		})
+}
+
+// goldenCase is one tool call and the CLI golden its result must equal.
+type goldenCase struct {
+	golden  string
+	index   bool // `index --all` first
+	tool    string
+	args    map[string]any
+	partial bool
+	encode  func(*testing.T, any) string
+}
+
+var goldenCases = []goldenCase{
+	// lang left out: the input schema's default "en" applies.
+	{"cli/get-en-rotate-notes-keys.json", false, "get", map[string]any{"page": enPath}, false,
+		reencode[contract.OutlineResult]},
+	{"cli/section-en-rotate-the-key.json", false, "section",
+		map[string]any{"page": enPath, "section": "#rotate-the-key", "lang": "en"}, false,
+		reencode[contract.SectionResult]},
+	{"cli/find-en-create-a-notebook.json", false, "find",
+		map[string]any{"query": "create a notebook", "limit": 3}, true, reencode[contract.FindResult]},
+	{"cli/find-de-schluessel-rotieren.json", true, "find",
+		map[string]any{"query": "Sicherung Schlüssel rotieren", "lang": "de", "limit": 2}, false,
+		reencode[contract.FindResult]},
+}
+
+// check runs the call over an SDK client at protocol version v on a fresh fixture.
+func (c goldenCase) check(t *testing.T, v string) {
+	t.Helper()
+	f := newFixture(t)
+	if c.index {
+		if _, err := f.lib.BuildIndex(context.Background(), []string{"en", "de"}, 0); err != nil {
+			t.Fatal(err)
+		}
+	}
+	res := call(t, f.clientAt(t, v), c.tool, c.args)
+	got := texts(t, res)
+	if res.IsError || len(got) == 0 {
+		t.Fatalf("isError %v, content %q", res.IsError, got)
+	}
+	want := golden(t, c.golden)
+	if got[0] != want {
+		t.Errorf("text\n%s\nwant\n%s", got[0], want)
+	}
+	if s := c.encode(t, res.StructuredContent); s != want {
+		t.Errorf("structured content\n%s\nwant\n%s", s, want)
+	}
+	if c.partial {
+		if len(got) != 2 || !strings.Contains(got[1], "index is partial") ||
+			!strings.Contains(got[1], "staxdocs index --all") || !strings.Contains(got[1], "ask the user") {
+			t.Errorf("content %q, want the JSON and then the partial-index notice", got)
+		}
+		if evs := f.stderr.of("partial-index"); len(evs) != 1 {
+			t.Errorf("stderr partial-index events %v, want one", evs)
+		}
+	} else if len(got) != 1 {
+		t.Errorf("content %q, want the JSON only", got)
 	}
 }
 
