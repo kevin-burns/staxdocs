@@ -1,0 +1,134 @@
+# Run with `prek` (the Rust pre-commit runner used across these repos):
+#   prek install          install the git hook (an uninstalled hook is not a gate)
+#   prek run --all-files  first run, or after editing this file
+#
+# Built from the house configs, not invented: the Go half is tgreach/graph-state's
+# .pre-commit-config.yaml, the Python half is claude-skills' ruff-check, bandit and
+# no-new-suppressions. Pins checked against each upstream's latest release on 2026-12-15.
+#
+# Binaries expected on PATH:  brew install prek gitleaks actionlint shellcheck uv
+# golangci-lint is built by prek itself (language: golang); gosec and govulncheck run
+# through `go run`, so they need only Go.
+#
+# GO HOOKS ARE ENABLED BEFORE ANY GO EXISTS, on purpose. Every Go hook below is scoped to
+# `types: [go]` (or go.mod/go.sum), so with no Go file in the repo it reports "skipped",
+# not a failure. MEASURED 2026-12-15 with `prek run --all-files` on a Python-only tree.
+# This replaces the RESUME.md plan of commenting them out until the first go.mod: a hook
+# that waits to be uncommented is a hook somebody forgets.
+#
+# NO SUPPRESSIONS (Kevin, 2026-12-15): no noqa, nosec, nolint, per-file-ignores or
+# exclusion flags. tgreach passes gosec `-exclude=G304,G703`; that flag is deliberately
+# NOT copied. If gosec flags a file read, change the call (os.Root, filepath.Clean against
+# a fixed base), do not silence the rule.
+default_stages: [pre-commit]
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-yaml
+      - id: check-json
+      - id: check-toml
+      - id: detect-private-key
+      - id: check-added-large-files
+        args: ['--maxkb=500']
+      - id: check-merge-conflict
+      - id: check-case-conflict
+      - id: check-shebang-scripts-are-executable
+      # Fixtures under testdata are byte-exact inputs shared by the Python and Go
+      # implementations; a rewritten byte would make the two disagree for no reason.
+      - id: trailing-whitespace
+        exclude: (^|/)testdata/
+      - id: end-of-file-fixer
+        exclude: (^|/)testdata/
+
+  # Secrets in the diff: ~160 token patterns that detect-private-key does not cover.
+  # Staged changes only; full history is a CI job.
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
+
+  # ---- Python stage (reference implementation) ----
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.7
+    hooks:
+      # Configuration lives in ruff.toml only, so the hook and CI cannot disagree.
+      - id: ruff-check
+        args: [--fix]
+      - id: ruff-format
+
+  - repo: local
+    hooks:
+      - id: bandit
+        name: bandit (Python SAST)
+        # Pinned, no baseline: the repo starts clean and stays clean. Exits 1 on any
+        # medium-or-higher finding.
+        entry: uvx bandit@1.9.4 -q --severity-level medium
+        language: system
+        types: [python]
+
+      # Checks only lines the commit ADDS. Copied from claude-skills.
+      - id: no-new-suppressions
+        name: no new noqa / nosec / nolint / ignore config
+        entry: python3 .github/scripts/no_new_suppressions.py
+        language: system
+        pass_filenames: false
+        always_run: true
+
+  # ---- Go stage (the launch artifact) ----
+  - repo: https://github.com/golangci/golangci-lint
+    # Keep the same version as CI (golangci-lint-action) once ci.yml lands.
+    # The full-module hook, not the default --new-from-rev one: that lets findings in
+    # files already committed through.
+    rev: v2.16.0
+    hooks:
+      - id: golangci-lint-full
+
+  - repo: local
+    hooks:
+      - id: gofmt
+        name: gofmt
+        entry: bash -c 'out=$(gofmt -l "$@"); [ -z "$out" ] || { echo "$out"; exit 1; }' --
+        language: system
+        types: [go]
+      - id: go-vet-all
+        name: go vet (whole module)
+        entry: go vet ./...
+        language: system
+        types: [go]
+        pass_filenames: false
+      - id: go-test
+        name: go test
+        entry: go test ./...
+        language: system
+        types: [go]
+        pass_filenames: false
+      # Pinned rather than @latest (tgreach uses @latest): a new gosec rule should arrive
+      # in a commit that bumps this line, not in an unrelated one.
+      - id: gosec
+        name: gosec (Go SAST)
+        entry: go run github.com/securego/gosec/v2/cmd/gosec@v2.30.0 -quiet ./...
+        language: system
+        types: [go]
+        pass_filenames: false
+      - id: govulncheck
+        name: govulncheck (known CVEs)
+        entry: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+        language: system
+        files: (\.go|go\.mod|go\.sum)$
+        pass_filenames: false
+
+  # ---- Workflows and shell ----
+  - repo: local
+    hooks:
+      - id: actionlint
+        name: actionlint
+        entry: actionlint
+        language: system
+        files: ^\.github/workflows/.*\.ya?ml$
+      - id: shellcheck
+        name: shellcheck
+        entry: shellcheck
+        language: system
+        types: [shell]

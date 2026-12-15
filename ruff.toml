@@ -1,0 +1,13 @@
+# Ruff configuration for staxdocs' Python reference implementation.
+# Line length and target follow claude-skills' ruff.toml (the house setting).
+# No per-file-ignores and no ignore list: the no-new-suppressions hook refuses them.
+
+target-version = "py312"
+line-length = 120
+
+[lint]
+# Defaults (E4, E7, E9, F) plus import order, bugbear and pyupgrade.
+# NOT "S" (flake8-bandit): S101 flags every pytest `assert`, and the only escape is
+# per-file-ignores, which this repo does not allow. Bandit runs as its own hook at
+# medium severity, which skips B101 (low) and keeps the rest.
+extend-select = ["I", "B", "UP"]

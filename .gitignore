@@ -1,0 +1,9 @@
+# Fetched STACKIT documentation is third-party content: runtime cache only, never committed.
+.cache/
+cache/
+*.sqlite
+*.db
+__pycache__/
+.pytest_cache/
+.venv/
+dist/
