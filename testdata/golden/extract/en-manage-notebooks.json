@@ -1,0 +1,55 @@
+{
+  "url": "https://docs.stackit.cloud/products/demo/notes/how-tos/manage-notebooks/",
+  "lang": "en",
+  "title": "Manage notebooks",
+  "last_updated": "2026-12-01T08:00:00.000Z",
+  "alternates": {
+    "en": "https://docs.stackit.cloud/products/demo/notes/how-tos/manage-notebooks/"
+  },
+  "sections": [
+    {
+      "anchor": "_top",
+      "heading": "Manage notebooks",
+      "level": 1,
+      "markdown": "Notebooks group your notes.\n\n[Notebooks API Every field, every endpoint.](https://docs.stackit.cloud/products/demo/notes/reference/notebooks-api/)\n\n**Tab: Portal**\n\nOpen the Demo Notes page.",
+      "links": [
+        "https://docs.stackit.cloud/products/demo/notes/reference/notebooks-api/"
+      ]
+    },
+    {
+      "anchor": "create-a-notebook",
+      "heading": "Create a notebook",
+      "level": 2,
+      "markdown": "",
+      "links": []
+    },
+    {
+      "anchor": "name-the-notebook",
+      "heading": "Name the notebook",
+      "level": 3,
+      "markdown": "**Tab: Portal**\n\n1. Enter a name.\n2. Click **Create**.",
+      "links": []
+    },
+    {
+      "anchor": "delete-a-notebook",
+      "heading": "Delete a notebook",
+      "level": 2,
+      "markdown": "**Tab: Portal**\n\nSelect the notebook and click **Delete**.",
+      "links": []
+    },
+    {
+      "anchor": "tab-panel-1-1",
+      "heading": "CLI",
+      "level": 2,
+      "markdown": "**Tab: CLI**\n\nUse `demo-cli notebooks`.",
+      "links": []
+    },
+    {
+      "anchor": "glossary",
+      "heading": "Glossary",
+      "level": 2,
+      "markdown": "> [!NOTE]\n> **Notebook**\n>\n> A named group of notes.",
+      "links": []
+    }
+  ]
+}

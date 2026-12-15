@@ -1,0 +1,41 @@
+{
+  "url": "https://docs.stackit.cloud/products/demo/notes/release-notes/",
+  "lang": "en",
+  "title": "Demo Notes release notes",
+  "last_updated": "2026-12-01T08:00:00.000Z",
+  "alternates": {
+    "en": "https://docs.stackit.cloud/products/demo/notes/release-notes/"
+  },
+  "sections": [
+    {
+      "anchor": "_top",
+      "heading": "Demo Notes release notes",
+      "level": 1,
+      "markdown": "What changed in Demo Notes.",
+      "links": []
+    },
+    {
+      "anchor": "notebooks-are-here",
+      "heading": "Notebooks are here",
+      "level": 2,
+      "markdown": "*feature · 2026-11-20*\n\nGroup notes into [notebooks](https://docs.stackit.cloud/products/demo/notes/how-tos/manage-notebooks/).",
+      "links": [
+        "https://docs.stackit.cloud/products/demo/notes/how-tos/manage-notebooks/"
+      ]
+    },
+    {
+      "anchor": "search-handles-umlauts",
+      "heading": "Search handles umlauts",
+      "level": 2,
+      "markdown": "*bugfix · 2026-10-05*\n\nSearching for `Schlüssel` now finds it.",
+      "links": []
+    },
+    {
+      "anchor": "demo-notes-faq",
+      "heading": "Demo Notes FAQ",
+      "level": 2,
+      "markdown": "**Can I share a notebook?**\n\nNot yet.",
+      "links": []
+    }
+  ]
+}

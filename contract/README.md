@@ -37,7 +37,7 @@ Input: the page HTML and its URL. Output: a **Page**.
 | Field | Source |
 |---|---|
 | `url` | the page URL as fetched, after redirects |
-| `lang` | `lang` attribute of `<main>` |
+| `lang` | `lang` attribute of `<main>`: the **content** language. A `/de/` page with `lang` `en` is an untranslated fallback (178 of 1,037 `/de/` pages on 2026-12-15). Commands select pages by URL locale (§1), never by this field |
 | `title` | text of `h1#_top` |
 | `last_updated` | `datetime` attribute of the `<time>` in `p.last-updated`, verbatim; `null` if absent |
 | `alternates` | `{lang: url}` from `<link rel="alternate" hreflang=...>` in `<head>`, `x-default` dropped, keys sorted |
@@ -50,9 +50,22 @@ Input: the page HTML and its URL. Output: a **Page**.
   EN fixture has such a decoy. The sidebar, the table of
   contents ("On this page"), the feedback widget and the previous/next links are outside it
   and are ignored without special-casing.
-- Every `h2`–`h6` inside the content starts a new section. Its `anchor` is the heading's `id`
-  attribute, verbatim (it may contain non-ASCII letters, e.g. `schlüssel-rotieren`); its
-  `heading` is the heading's text; its `level` is the digit.
+- Every `h2`–`h6` **with an `id`** inside the content starts a new section, **at any depth**,
+  except inside a callout (`aside.astro-aside`). Its `anchor` is the `id`, verbatim (it may
+  contain non-ASCII letters, e.g. `schlüssel-rotieren`); its `heading` is the heading's text;
+  its `level` is the digit. Measured 2026-12-15: 534 of 2,099 pages nest section headings in
+  release-note articles, tab panels, FAQ groups and steps.
+- **Splitting containers.** A section heading nested in containers splits each of them at the
+  heading: the part before stays in the previous section, the part after opens the new one,
+  and both fragments keep the container's tag and attributes. So the rest of a split tab
+  panel repeats its `**Tab: <label>**` line, and the rest of a split `<ol>` continues its
+  numbering: the item the heading sat in keeps its number.
+- **Tabs holding sections.** In a `starlight-tabs` that contains section headings, every tab
+  panel after the first also starts a section: `anchor` = the panel's `id`, `heading` = the
+  tab label, `level` = the shallowest section level inside those tabs. Without it, a later
+  tab's content would be filed under the previous tab's last heading.
+- A heading **without** an `id` (link cards, landing-page grids, FAQ questions in `<summary>`),
+  or inside a callout, is not a section: it renders in place as `**text**`.
 - Content before the first heading is the **intro section**: `anchor` `_top`, `heading` the
   page title, `level` 1. It is always present, even when its markdown is empty.
 - A section's `markdown` holds **its own content only**: from its heading to the next heading
@@ -62,13 +75,13 @@ Input: the page HTML and its URL. Output: a **Page**.
   own content (so not the tab buttons, not the dropped anchor links), after resolution (2.4),
   in order of first appearance, without duplicates. Fragment-only links to the same page are
   included in resolved form.
-- A heading anywhere other than a direct child of the content (bare, or inside a direct-child
-  `div.sl-heading-wrapper`) is an extraction error (exit 2) until this contract gives it a
-  rule. Fail loudly rather than guess where the section starts.
+- **Release notes.** In an `article.release-note`, the badge texts (`.release-note__badges`)
+  and the date part of `time.release-note__date[datetime]` become the first block of the
+  note's section: `*feature · 2026-11-20*` (joined with ` · `).
 
 ### 2.3 Dropped before rendering
 
-`script`, `style`, `svg`, `link`, `template`, `a.sl-anchor-link`, any element with class
+`script`, `style`, `svg`, `link`, `template`, `button`, `a.sl-anchor-link`, any element with class
 `sr-only`, any element with attribute `data-pagefind-ignore`, and inside an expressive-code
 block the `figcaption` and the `div.copy` (its `data-code` joins lines with U+007F and is not
 used).
@@ -84,9 +97,9 @@ whitespace and no trailing newline.
 | `strong`, `b` | `**text**` |
 | `em`, `i` | `*text*` |
 | `code` (not in `pre`) | `` `text` `` |
-| `a[href]` | `[text](absolute-url)`. Relative hrefs resolve against the page URL; `#frag` becomes page URL + `#frag` |
-| `ul > li` | `- ` + item |
-| `ol > li` | `1. `, `2. `, … numbered from 1 |
+| `a[href]` | `[text](absolute-url)`, text collapsed and trimmed. Relative hrefs resolve against the page URL; `#frag` becomes page URL + `#frag`. Block elements inside a link (Starlight link cards) are joined with spaces |
+| `ul > li` | `- ` + item. Layout lists `ul.release-note-list`, `ul.release-note-group-list`, `ul.faq-group-list` render their items' blocks with no marker |
+| `ol > li` | `1. `, `2. `, … numbered from the `start` attribute, default 1 |
 | list item with several blocks | first block after the marker; later blocks indented by the marker width (2 for `- `, 3 for `1. `) |
 | list spacing | items joined with `\n` when every item is a single block (tight), otherwise `\n\n` (loose) |
 | `div.expressive-code` | fenced block: `` ```lang `` from `pre[data-language]` (no lang if absent or `plaintext`), then one line per `div.ec-line` (text of its `div.code`, entities decoded, a final `\n` removed), then `` ``` ``. Indentation comes as `span.indent` text and is kept; a blank line is a `div.code` holding only `\n`. Inside a list item the fence and its lines are indented like any later block |
@@ -96,8 +109,9 @@ whitespace and no trailing newline.
 
 HTML entities are decoded; typographic characters (’ “ ”) are kept as they are.
 
-Not yet specified, and so not yet in any fixture: tables, images, `details`, `blockquote`,
-nested lists. A first real crawl will show which of them occur; each gets a rule here and a
+`details` and `summary` render their children in place (FAQ answers follow their question).
+
+Not yet specified, and so not yet in any fixture: tables, images, `blockquote`, nested lists. A first real crawl will show which of them occur; each gets a rule here and a
 fixture before code handles it.
 
 ## 3. JSON serialisation (byte-exact)
@@ -121,7 +135,7 @@ Same convention as docs-lookup:
 
 | Code | Meaning |
 |---|---|
-| 0 | success, with a result |
+| 0 | success, with a result. For `index`: every page fetched, unchanged or missing |
 | 1 | ran correctly, nothing matched. stdout carries what *was* searched (a no-hit is not evidence the docs say nothing) |
 | 2 | failure: usage error, network error, HTTP error, page not in the catalogue, extraction found no `sl-markdown-content` |
 | 141 | stdout closed early (SIGPIPE), e.g. piped to `head` |
@@ -138,7 +152,7 @@ Defined in `staxdocs.schema.json` under `$defs`: `page`, `section`, `hit`, `find
 | `find <words...> [--lang en\|de] [--limit N]` | `find_result` | BM25 over indexed sections. If the index is partial, ranks catalogue slugs, fetches the top N pages, and reports `index.complete: false` plus a `partial-index` event naming `staxdocs index` |
 | `get <path\|url> [--lang]` | `outline_result` | the page's section list; no bodies |
 | `section <path\|url> <anchor\|heading>` | `section_result` | the section plus its subsections (up to the next heading of the same or higher level). Each subsection is introduced by a markdown heading, `#` repeated `level` times, a space and the heading text; `links` merge in order without duplicates |
-| `index [--lang en\|de\|all]` | `index_result` | builds or refreshes the local index with conditional GETs; resumable |
+| `index [--lang en\|de] [--all]` | `index_result` | builds or refreshes the local index with conditional GETs; resumable. A sitemap URL answering 403, 404 or 410 is `missing`, not `failed`: the live sitemap lists DE pages that exist only in EN (29 on 2026-12-15), and a browser User-Agent gets the same 403 |
 
 `search` (BM25 within one page) and `diff` (today vs the stored copy) from docs-lookup are
 deferred until the four above pass their goldens.

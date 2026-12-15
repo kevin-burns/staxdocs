@@ -56,3 +56,10 @@ def test_text_section_carries_citation_fields(capsys, library):
     assert code == 0
     assert out.startswith("title: Rotate the Demo Notes key\nurl: https://docs.stackit.cloud")
     assert "link: https://docs.stackit.cloud/products/demo/notes/how-tos/create-a-notes-project/" in out
+
+
+def test_index_with_only_missing_pages_exits_0_and_lists_them(capsys, library):
+    code, out, _ = run(capsys, library, "index", "--all", "--json")
+    result = json.loads(out)
+    assert code == 0
+    assert result["failed"] == [] and len(result["missing"]) == 4  # /, /cookie-notice/, /de/, label-free-reports

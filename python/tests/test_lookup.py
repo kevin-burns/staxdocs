@@ -78,22 +78,24 @@ def test_find_without_match_returns_no_hits(library):
 
 def test_index_reports_fetched_failed_and_robots_skips(library):
     result = library.build_index(["en"], workers=2)
-    assert result.catalogue == 4  # /, /cookie-notice/, label-free-reports, rotate-notes-keys
-    assert result.fetched == 1
+    assert result.catalogue == 6  # /, /cookie-notice/, label-free-reports, three Demo Notes pages
+    assert result.fetched == 3
     assert result.skipped == 2  # labels/, labels-overview/
-    assert {f.url for f in result.failed} == {
+    # 404s in the sitemap are missing pages, not failures: they must not make index exit 2.
+    assert result.missing == [
         BASE + "/",
         BASE + "/cookie-notice/",
         BASE + "/platform/cost-and-billing/label-free-reports/",
-    }
+    ]
+    assert result.failed == []
     progress = [e for e in library.events if e["type"] == "progress"]
-    assert progress[-1]["done"] == progress[-1]["total"] == 4
+    assert progress[-1]["done"] == progress[-1]["total"] == 6
 
 
 def test_second_index_run_is_all_304_for_stored_pages(library):
     library.build_index(["en", "de"], workers=2)
     result = library.build_index(["en", "de"], workers=2)
-    assert result.fetched == 0 and result.unchanged == 2
+    assert result.fetched == 0 and result.unchanged == 4
 
 
 def test_interrupted_crawl_resumes_without_refetching_done_pages(library, site, clock):

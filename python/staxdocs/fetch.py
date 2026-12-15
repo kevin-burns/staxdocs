@@ -30,10 +30,20 @@ Emit = Callable[[dict], None]
 Connect = Callable[[str], http.client.HTTPConnection]
 
 
+# The server says there is no page: listed as missing, not failed (contract §4.3). The live
+# sitemap lists DE pages that only exist in EN, and the CDN answers them with 403
+# (measured 2026-12-15: 29 URLs; a browser User-Agent gets the same 403).
+MISSING_STATUS = {403, 404, 410}
+
+
 class FetchError(Exception):
-    def __init__(self, url: str, reason: str) -> None:
+    def __init__(self, url: str, reason: str, status: int | None = None) -> None:
         super().__init__(f"{url}: {reason}")
-        self.url, self.reason = url, reason
+        self.url, self.reason, self.status = url, reason, status
+
+    @property
+    def missing(self) -> bool:
+        return self.status in MISSING_STATUS
 
 
 @dataclasses.dataclass(frozen=True)
@@ -83,7 +93,7 @@ class Fetcher:
             if status == 304:
                 return Response(url, 304, b"", validators or Validators())
             if status != 200:
-                raise FetchError(url, f"HTTP {status}")
+                raise FetchError(url, f"HTTP {status}", status)
             if headers.get("content-encoding") == "gzip":
                 body = gzip.decompress(body)
             return Response(url, 200, body, Validators(headers.get("etag"), headers.get("last-modified")))

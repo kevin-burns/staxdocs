@@ -136,13 +136,18 @@
     "index_result": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["langs", "catalogue", "fetched", "unchanged", "skipped", "failed", "seconds"],
+      "required": ["langs", "catalogue", "fetched", "unchanged", "skipped", "missing", "failed", "seconds"],
       "properties": {
         "langs": { "type": "array", "items": { "$ref": "#/$defs/lang" } },
         "catalogue": { "type": "integer", "minimum": 0 },
         "fetched": { "type": "integer", "minimum": 0 },
         "unchanged": { "type": "integer", "minimum": 0, "description": "304 Not Modified" },
         "skipped": { "type": "integer", "minimum": 0, "description": "excluded by robots.txt" },
+        "missing": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "URLs in the sitemap that answer 403, 404 or 410, sorted; not a failure"
+        },
         "failed": {
           "type": "array",
           "items": {

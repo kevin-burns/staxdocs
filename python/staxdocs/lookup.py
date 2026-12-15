@@ -93,6 +93,7 @@ class IndexResult:
     fetched: int
     unchanged: int
     skipped: int
+    missing: list[str]
     failed: list[Failure]
     seconds: float
 
@@ -166,8 +167,10 @@ class Library:
         else:
             try:
                 page = extract.page(resp.body.decode("utf-8"), resp.url)
-            except (extract.ExtractionError, UnicodeDecodeError) as e:
-                raise LookupError_(f"{entry.url}: {e}") from e
+            except extract.ExtractionError as e:
+                raise LookupError_(str(e)) from e  # already names the URL
+            except UnicodeDecodeError as e:
+                raise LookupError_(f"{entry.url}: not UTF-8: {e}") from e
             v = resp.validators
             new = Stored(page, self._stamp(), v.etag, v.last_modified, EXTRACTOR_VERSION)
         self.store.put(entry.path, new)
@@ -271,11 +274,14 @@ class Library:
         by_url = {e.url: (e, s) for e, s in todo}
         fetched = unchanged = 0
         failed: list[Failure] = []
+        missing: list[str] = []
         total, last = len(todo), 0.0
         work = ((e.url, Validators(s.etag, s.last_modified) if s else None) for e, s in todo)
         for done, (url, result) in enumerate(self.fetcher.many(work, workers), start=1):
             entry, current = by_url[url]
-            if isinstance(result, FetchError):
+            if isinstance(result, FetchError) and result.missing:
+                missing.append(url)
+            elif isinstance(result, FetchError):
                 failed.append(Failure(url, result.reason))
             else:
                 try:
@@ -302,7 +308,16 @@ class Library:
                 )
         self.store.put_crawl(Crawl(started, True))  # ran to the end; failures are in the result
         skipped = sum(1 for path in cat.excluded if catalogue.lang_of(path) in langs)
-        return IndexResult(langs, len(entries), fetched, unchanged, skipped, failed, round(self.monotonic() - start, 1))
+        return IndexResult(
+            langs,
+            len(entries),
+            fetched,
+            unchanged,
+            skipped,
+            sorted(missing),
+            failed,
+            round(self.monotonic() - start, 1),
+        )
 
     # -- time ----------------------------------------------------------------------------------
 

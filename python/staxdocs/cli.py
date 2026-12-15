@@ -127,9 +127,10 @@ def _text(r) -> str:
     if isinstance(r, IndexResult):
         summary = (
             f"{'+'.join(r.langs)}: {r.catalogue} pages, {r.fetched} fetched, {r.unchanged} unchanged, "
-            f"{r.skipped} excluded by robots.txt, {len(r.failed)} failed, {r.seconds}s"
+            f"{r.skipped} excluded by robots.txt, {len(r.missing)} missing, {len(r.failed)} failed, {r.seconds}s"
         )
         lines = [summary]
+        lines += [f"missing: {u}" for u in r.missing]
         lines += [f"failed: {f.url}: {f.error}" for f in r.failed]
         return "\n".join(lines) + "\n"
     raise TypeError(type(r))

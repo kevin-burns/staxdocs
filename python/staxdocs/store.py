@@ -20,7 +20,7 @@ from .contract import Catalogue, CatalogueEntry, Page, Section, dumps
 
 # Bump when extraction output changes: stored pages of an older version are re-fetched
 # unconditionally, because a 304 would keep markdown the new rules never produced.
-EXTRACTOR_VERSION = 1
+EXTRACTOR_VERSION = 2
 
 
 def default_root() -> pathlib.Path:
@@ -82,13 +82,16 @@ class Store:
         self._write(self.page_file(path), dumps(stored))
 
     def all(self, lang: str) -> list[Stored]:
+        """Stored pages whose URL locale is `lang` (contract §1), NOT whose content language
+        is: 178 /de/ pages are untranslated English fallbacks (measured 2026-12-15), and
+        selecting by content language returned them twice for --lang en."""
         base = self.root / "pages"
         out = []
         for file in sorted(base.rglob("index.json")) if base.is_dir() else []:
-            rel = "/" + file.parent.relative_to(base).as_posix() + "/"
-            rel = "/" if rel == "//" else rel
+            parts = file.parent.relative_to(base).parts  # () for the root page
+            rel = "/" + "".join(p + "/" for p in parts)
             stored = self.get(rel)
-            if stored and stored.page.lang == lang:
+            if stored and ("de" if rel.startswith("/de/") else "en") == lang:
                 out.append(stored)
         return out
 

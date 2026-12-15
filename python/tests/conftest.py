@@ -54,7 +54,7 @@ class SiteFetcher:
         self.requests.append((url, validators))
         file = self._file(url)
         if not file.is_file():
-            raise FetchError(url, "HTTP 404")
+            raise FetchError(url, "HTTP 404", 404)
         body = file.read_bytes()
         etag = '"' + hashlib.sha256(body).hexdigest()[:16] + '"'
         if validators and validators.etag == etag:
