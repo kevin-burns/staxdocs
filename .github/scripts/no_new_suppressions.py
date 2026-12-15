@@ -101,7 +101,7 @@ def main(argv: list[str] | None = None) -> int:
     if found:
         print(
             "no-new-suppressions: fix what the linter points at instead "
-            "(see the no-suppressions rule in RESUME.md): replace the call.",
+            "(this repo does not suppress findings): replace the call.",
             file=sys.stderr,
         )
         return 1

@@ -7,3 +7,8 @@ __pycache__/
 .pytest_cache/
 .venv/
 dist/
+
+# Local working notes: may hold personal details, never published
+RESUME.md
+CLAUDE.md
+AGENTS.md

@@ -1,5 +1,5 @@
 # Python reference implementation of staxdocs: a tracer bullet, retired once the Go CLI passes
-# the same goldens (RESUME.md, 2026-12-15). Not published to PyPI.
+# the same goldens. Not published to PyPI.
 [project]
 name = "staxdocs-reference"
 version = "0.0.0"

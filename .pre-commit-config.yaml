@@ -13,7 +13,7 @@
 # GO HOOKS ARE ENABLED BEFORE ANY GO EXISTS, on purpose. Every Go hook below is scoped to
 # `types: [go]` (or go.mod/go.sum), so with no Go file in the repo it reports "skipped",
 # not a failure. MEASURED 2026-12-15 with `prek run --all-files` on a Python-only tree.
-# This replaces the RESUME.md plan of commenting them out until the first go.mod: a hook
+# This replaces an earlier plan of commenting them out until the first go.mod: a hook
 # that waits to be uncommented is a hook somebody forgets.
 #
 # NO SUPPRESSIONS (Kevin, 2026-12-15): no noqa, nosec, nolint, per-file-ignores or
