@@ -129,6 +129,8 @@ def _text(r) -> str:
         return "\n".join(head + [""] + body) + "\n"
     if isinstance(r, SectionResult):
         head = [f"title: {r.title}", f"url: {r.url}", f"section: {r.section}", f"retrieved: {r.retrieved}"]
+        if r.last_updated:
+            head.append(f"last updated: {r.last_updated}")
         links = [f"link: {u}" for u in r.links]
         return "\n".join(head + links + ["", r.markdown]) + "\n"
     if isinstance(r, IndexResult):

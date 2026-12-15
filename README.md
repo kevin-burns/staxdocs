@@ -6,10 +6,18 @@ staxdocs is an **unofficial** command-line tool that searches and reads the STAC
 documentation at [docs.stackit.cloud](https://docs.stackit.cloud), in English and German. The
 author is not affiliated with STACKIT, and STACKIT does not endorse this tool.
 
+staxdocs is for an AI agent and the person who works with it. The agent finds the section of
+the docs that answers a question, reads that section, and cites it: the section URL with its
+`#anchor`, the date the page was last updated, and the date staxdocs retrieved it. The person
+opens the link to check the answer against the page, or to look at a diagram there. A person
+can also use staxdocs directly in a terminal, but it serves the agent first
+([example](#how-an-agent-uses-it-find-read-cite)).
+
 It builds a local index of the docs on your machine and ranks sections for a query. It prints
-a page's outline, or one section as markdown. Every command has a JSON form with a fixed shape,
-so an AI agent can call it and parse the result without screen-scraping. The same lookups are
-also a local MCP server over stdio: `staxdocs mcp` ([setup](#use-from-an-mcp-client)).
+a page's outline, or one section as markdown. `find`, `get`, `section` and `index` have a JSON
+form with a fixed shape, so an agent can call them and parse the result without
+screen-scraping. The same lookups are also a local MCP server over stdio: `staxdocs mcp`
+([setup](#use-from-an-mcp-client)).
 
 Status: no release yet. The first release is [VERSION], on [RELEASE DATE].
 
@@ -26,6 +34,87 @@ Checked on 2026-12-15:
 
 So Context7 answers "how do I call X", and staxdocs answers "how does X work"
 ([comparison](#staxdocs-and-context7)).
+
+## How an agent uses it: find, read, cite
+
+A user asks an agent: "Does STACKIT Block Storage replicate my volumes between availability
+zones?" The agent answers in three steps. The output below is real. It comes from a full
+crawl of 2026-12-15, trimmed with `jq`.
+
+1. The agent finds the sections that match. Each hit has the section URL with its `#anchor`,
+   the page title, the section heading and level, a score, the `retrieved` date and a snippet:
+
+   ```
+   $ staxdocs find --json --limit 1 block storage replication availability zones 2>/dev/null \
+       | jq '.hits[0] | {url, section, retrieved, snippet}'
+   {
+     "url": "https://docs.stackit.cloud/products/storage/block-storage/basics/regions-and-availability-zones/#block-storage-regions-and-azs",
+     "section": "Block Storage Regions and AZs",
+     "retrieved": "2026-12-15",
+     "snippet": "The following diagram shows the basic schematic structure of the block storage types in Region 1 (e.g. EU01). No replication takes place between the single AZ storage systems (“Block Storage AZ”). The metro systems (“Block Storage Metro” …"
+   }
+   ```
+
+2. The agent reads the section of the best hit. The `section` result adds `last_updated`,
+   the date on the page, and the full text of the section as `markdown`:
+
+   ```
+   $ staxdocs section --json \
+       https://docs.stackit.cloud/products/storage/block-storage/basics/regions-and-availability-zones/#block-storage-regions-and-azs \
+       block-storage-regions-and-azs 2>/dev/null \
+       | jq '{url, section, last_updated, retrieved}'
+   {
+     "url": "https://docs.stackit.cloud/products/storage/block-storage/basics/regions-and-availability-zones/#block-storage-regions-and-azs",
+     "section": "Block Storage Regions and AZs",
+     "last_updated": "2026-03-19T10:04:16.000Z",
+     "retrieved": "2026-12-15"
+   }
+   ```
+
+   The markdown of this section ends with the diagram that the page shows. staxdocs keeps
+   every image as a markdown image with an absolute URL. Images are not in `links`, which
+   lists the section's hyperlinks only:
+
+   ```
+   ![Diagram illustrating the tiered storage architecture featuring Block Storage Metro Cluster, Backup Storage Replication-Cluster, and individual Block Storage Single AZs across three availability zones in Region 1.](https://docs.stackit.cloud/_astro/image2021-3-4_20-26-17.D5BebKBj_2kXduG.webp)
+   ```
+
+3. The agent answers from that text and cites it. The answer below is an example of what an
+   agent writes. It is not staxdocs output:
+
+   > It depends on the storage type. The single-AZ storage systems ("Block Storage AZ") are
+   > not replicated between availability zones. The Metro systems ("Block Storage Metro" and
+   > "Backup Storage Metro") each span different availability zones. Backups are on a storage
+   > system that is physically separate from the regular Block Storage. The page has a diagram
+   > of this layout for Region 1.
+   >
+   > Source: https://docs.stackit.cloud/products/storage/block-storage/basics/regions-and-availability-zones/#block-storage-regions-and-azs
+   > (page last updated 2026-03-19, retrieved 2026-12-15). Diagram:
+   > https://docs.stackit.cloud/_astro/image2021-3-4_20-26-17.D5BebKBj_2kXduG.webp
+
+The person uses the citation to check the answer. They open the link, read the section that
+the agent used, and compare it with the answer. They can look at the diagram itself. From
+staxdocs, the agent got only its alt text and its URL. The two dates tell the person how old
+the page and the copy were.
+
+Through the MCP server, the agent calls the `find` and `section` tools instead. They return
+the same JSON.
+
+What staxdocs does, and what it leaves to the agent:
+
+- `section` and `get` fetch the page again, unless staxdocs already retrieved it today (UTC).
+  If that fetch fails, the command fails. It does not give an older copy. So the `retrieved`
+  date of a `section` result is today's date in UTC.
+- `last_updated` is `null` when the page shows no date (245 of 2,070 pages on 2026-12-15).
+  Plain output then leaves out the `last updated:` line. Cite the `retrieved` date alone.
+- A `find` hit carries `retrieved` but not `last_updated`. To cite the page date, call
+  `section` or `get`.
+- A `find` with no match is not evidence that the docs say nothing. The agent can change the
+  words or try the other language.
+- staxdocs does not check what the agent writes. It gives the agent the exact text and its
+  source, so that the person can check. The [MCP server instructions](internal/mcp/mcp.go) and
+  the [Claude skill](skills/staxdocs/SKILL.md) tell the agent to cite every fact that it takes
+  from the docs. They also tell it to say when it found nothing, instead of guessing.
 
 ## Install
 
@@ -103,6 +192,7 @@ staxdocs --version
    url: https://docs.stackit.cloud/products/storage/object-storage/how-tos/manage-bucket-versioning/#suspend-versioning
    section: Suspend versioning
    retrieved: 2026-12-15
+   last updated: 2026-08-25T14:31:50.000Z
    ```
 
    The markdown of the section follows these lines. It is cut from this example.
@@ -325,10 +415,26 @@ To install it for Claude Code:
 2. Copy the `skills/staxdocs` directory to `~/.claude/skills/staxdocs`.
 3. Run `staxdocs index --all` once, so the first query does not wait for pages.
 
-## Not in v1
+## Where it's going
 
+The first release contains:
+
+- `find`, `get` and `section` over the English and German docs, each with a JSON form.
+- The same three lookups as a local MCP server on stdio.
+- The fields an agent needs for a citation: the section URL with its `#anchor`, `retrieved`,
+  and in `section` and `get` results, the page's `last_updated`.
+- Images and diagrams kept in the section markdown, with absolute URLs. On 2026-12-15, 387 of
+  the 2,070 pages had at least one image.
+
+These are intentions, with no dates. They can change:
+
+- `diff`: compare today's page with the stored copy, to show whether a section that an agent
+  cited has changed.
 - Search within one page.
-- A diff between the live page and the stored copy.
+- Better German ranking, in particular for compound words.
+
+Not planned for now: MCP over Streamable HTTP. MCP over HTTP is for serving other people,
+and staxdocs hosts nothing and does not redistribute the docs.
 
 ## Contributing
 

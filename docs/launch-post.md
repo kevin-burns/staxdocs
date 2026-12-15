@@ -1,14 +1,32 @@
-# staxdocs, an unofficial command-line search for the STACKIT docs
+# staxdocs, an unofficial tool that lets an agent cite the STACKIT docs
 
 Unofficial. I am not affiliated with STACKIT. Released [RELEASE DATE] as version [VERSION].
 
-staxdocs is a command-line tool for the STACKIT product documentation at docs.stackit.cloud, in English and German. It builds a local index of the docs on your machine. `find` ranks sections across all pages, `get` prints the outline of one page, and `section` prints one section as markdown. Every command can print JSON, so a script or a coding agent can read the result. `staxdocs mcp` serves `find`, `get` and `section` as tools of a local MCP server on stdio. The licence is MIT. The code is at [LINK].
+I built staxdocs so that an AI agent and the person who works with it get the right information from the STACKIT product docs, and can check it. The agent finds the section that answers a question, reads that section, and cites it: the section URL with its `#anchor`, the date the page was last updated, and the date staxdocs retrieved it. The person opens the link, checks the answer against the page, and sees any diagram there.
+
+staxdocs is a command-line tool and a local MCP server for docs.stackit.cloud, in English and German. It builds a local index of the docs on your machine. `find` ranks sections across all pages, `get` prints the outline of one page, and `section` prints one section as markdown. `find`, `get`, `section` and `index` can print JSON with a fixed shape, so an agent can read the result. `staxdocs mcp` serves `find`, `get` and `section` as tools on stdio. You can also use it yourself in a terminal. The licence is MIT. The code is at [LINK].
 
 ## Why it exists
 
 On 2026-12-15 I checked what already covers these docs. docs.stackit.cloud has no `llms.txt` or `llms-full.txt`, and no docs MCP server. Context7 indexes STACKIT's CLI, Terraform provider and Go SDK from GitHub, but not the product docs. The community `stackit-mcp` servers drive the STACKIT API, not the docs.
 
-So the product docs, which explain how a service works, had no tool of their own. Use Context7 for "how do I call X". Use staxdocs for "how does X work".
+So the product docs, which explain how a service works, had no tool of their own. An agent that answers from memory gives you nothing to check. Use Context7 for "how do I call X". Use staxdocs for "how does X work".
+
+## Find, read, cite
+
+A user asks an agent: "Does STACKIT Block Storage replicate my volumes between availability zones?"
+
+1. The agent runs `staxdocs find --json block storage replication availability zones`. The best hit is the section "Block Storage Regions and AZs", with this URL: `https://docs.stackit.cloud/products/storage/block-storage/basics/regions-and-availability-zones/#block-storage-regions-and-azs`.
+2. The agent runs `staxdocs section --json <url> block-storage-regions-and-azs`. The result has the section text as markdown, `last_updated` `2026-03-19T10:04:16.000Z` and `retrieved` `2026-12-15`. The markdown ends with the page's diagram, as an image with its absolute URL.
+3. The agent answers from that text and ends with a citation. This is an example of what an agent writes, not staxdocs output:
+
+> It depends on the storage type. The single-AZ storage systems are not replicated between availability zones. The Metro systems each span different availability zones.
+>
+> Source: https://docs.stackit.cloud/products/storage/block-storage/basics/regions-and-availability-zones/#block-storage-regions-and-azs (page last updated 2026-03-19, retrieved 2026-12-15)
+
+You open the link, read the section, and look at the diagram. staxdocs does not check what the agent writes. It gives the agent the exact text and its source, so that you can check it. The MCP server instructions and the Claude skill in the repo tell the agent to cite every fact that it takes from the docs. They also tell it to say when it found nothing, instead of guessing.
+
+`section` and `get` fetch the page again unless the local copy is from today. If that fetch fails, the command fails and does not give an older copy.
 
 ## What it does
 
@@ -21,7 +39,7 @@ staxdocs section /products/storage/object-storage/ <anchor>
 
 - `find <words...> [--lang en|de] [--limit N]` ranks sections across the docs. The default language is `en`.
 - `get <path|url> [--lang en|de]` prints the outline of a page: the section list, with no bodies.
-- `section <path|url> <anchor|heading> [--lang en|de]` prints one section and its subsections as markdown.
+- `section <path|url> <anchor|heading> [--lang en|de]` prints one section and its subsections as markdown, with the page's `last_updated` and the `retrieved` date. Images stay in the markdown with absolute URLs. On 2026-12-15, 387 of the 2,070 pages had at least one image.
 - `index [--lang en|de] [--all] [--workers N]` builds or refreshes the local index. It is resumable and uses conditional GETs.
 - `--json` switches stdout to JSON. The shapes are stable and described in `contract/staxdocs.schema.json`. `--cache DIR` sets the cache directory. `--version` prints the version. Put `--json`, `--lang` and `--cache` after the subcommand.
 
@@ -64,8 +82,18 @@ The set is small and I wrote it, so read these numbers as results on my own ques
 - German ranking is weaker than English. German compound words and different vocabulary hurt it. This is a known limit.
 - The 29 missing German pages are not in the index.
 - The eval set has 46 queries. It is not a measure of how it does on yours.
-- Not in v1: search within a page and diff.
 - The MCP server has no `index` tool. You run `staxdocs index --all` yourself. Until then, `find` fetches the best-matching pages on demand and reports that the index is partial.
+- A `find` with no match is not evidence that the docs say nothing.
+
+## Where it's going
+
+These are intentions, with no dates:
+
+- `diff`: compare today's page with the stored copy, to show whether a cited section has changed.
+- Search within one page.
+- Better German ranking, in particular for compound words.
+
+MCP over Streamable HTTP is not planned for now. staxdocs hosts nothing, and MCP over HTTP is for serving other people, while staxdocs does not redistribute the docs.
 
 ## Install
 
@@ -94,8 +122,9 @@ The release has builds for macOS, Linux and Windows, on amd64 and arm64. Each bu
 2. Run `staxdocs find --json <words>`. Read the JSON on stdout.
 3. Run `staxdocs get <path> --json` to see the outline of a page.
 4. Run `staxdocs section <path> <anchor> --json` to read one section.
-5. If the exit code is 1, change the words. Run the query again.
-6. If the exit code is 2, read the `error` event on stderr.
+5. Cite the `url`, `last_updated` and `retrieved` of the section for each fact that you use.
+6. If the exit code is 1, change the words. Run the query again.
+7. If the exit code is 2, read the `error` event on stderr.
 
 Add `--lang de` to a command to read the German docs.
 
@@ -116,18 +145,18 @@ The server has three read-only tools: `find`, `get` and `section`. They do the s
 
 ## LinkedIn variant
 
-staxdocs is an unofficial command-line tool for the STACKIT product docs, in English and German. I am not affiliated with STACKIT.
+I built staxdocs so that an AI agent and the person who works with it get the right information from the STACKIT product docs, and can check it. It is unofficial. I am not affiliated with STACKIT.
 
-It builds a local index on your machine. `staxdocs find` ranks sections, `staxdocs get` prints a page outline, and `staxdocs section` prints one section as markdown. Add `--json` and a script or coding agent can read the result. `staxdocs mcp` serves the same lookups to an MCP client over stdio.
+The agent finds the section that answers a question, reads it, and cites it: the URL with its #anchor, the date the page was last updated, and the date it was retrieved. You open the link, check the answer and see any diagram on the page.
 
-Why: on 2026-12-15 I checked and found no `llms.txt` and no docs MCP server on docs.stackit.cloud. Context7 covers STACKIT's CLI, Terraform provider and Go SDK, not the product docs.
+staxdocs is a command-line tool and a local MCP server, in English and German. find ranks sections, get prints a page outline, section prints one section as markdown. Each has a JSON form.
 
-Measured on 2026-12-15: a full English and German index took 41 s and fetched 2,070 pages. 29 German URLs answer 403 and are missing. After indexing, `find` has a median of 41 ms.
+Why: on 2026-12-15 I found no llms.txt and no docs MCP server on docs.stackit.cloud. Context7 covers STACKIT's CLI, Terraform provider and Go SDK, not the product docs.
 
-On my own 46-query eval set, English hit@1 is 0.91 and German is 0.64. German ranking is weaker. The set is small.
+Measured on 2026-12-15: a full index fetched 2,070 pages in 41 s. On my own 46-query eval set, English hit@1 is 0.91 and German is 0.64. The set is small.
 
-Each user crawls the docs themselves. Nothing is hosted and no docs content is redistributed. It is MIT-licensed. Version [VERSION], [RELEASE DATE].
+Each user crawls the docs locally. Nothing is hosted. MIT. Version [VERSION], [RELEASE DATE].
 
 [LINK]
 
-#STACKIT #CLI #MCP
+#STACKIT #MCP #AIAgents

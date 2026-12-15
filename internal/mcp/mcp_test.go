@@ -571,3 +571,13 @@ func TestCancelledCallRaisesNoErrorEvent(t *testing.T) {
 		t.Fatalf("a failed call raised %v, want one error event %q", evs, "boom")
 	}
 }
+
+// The citation rule is the point of the tool for agents (README "find, read, cite"): every
+// agent session reads it from the server instructions and the section tool description.
+func TestAgentTextCarriesTheCitationRule(t *testing.T) {
+	for _, want := range []string{"Cite every fact", "#anchor", "last_updated", "retrieved"} {
+		if !strings.Contains(instructions, want) {
+			t.Errorf("server instructions lack %q", want)
+		}
+	}
+}

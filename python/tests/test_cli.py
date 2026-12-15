@@ -25,6 +25,20 @@ def test_section_json_matches_golden(capsys, library):
     assert out.encode() == golden_bytes("cli", "section-en-rotate-the-key.json")
 
 
+def test_section_json_without_a_page_date_has_null_last_updated(capsys, library):
+    code, out, _ = run(capsys, library, "section", "/products/demo/notes/reference/limits/", "#plans", "--json")
+    assert code == 0
+    result = json.loads(out)
+    assert list(result)[:5] == ["title", "url", "section", "level", "retrieved"]
+    assert list(result)[5] == "last_updated" and result["last_updated"] is None
+
+
+def test_section_text_prints_last_updated_after_retrieved(capsys, library):
+    code, out, _ = run(capsys, library, "section", EN_PATH, "#rotate-the-key")
+    assert code == 0
+    assert "retrieved: 2026-12-15\nlast updated: 2026-11-02T10:00:00.000Z\n" in out
+
+
 def test_find_no_match_exits_1_and_still_prints_what_was_searched(capsys, library):
     code, out, _ = run(capsys, library, "find", "kubernetes", "--json")
     assert code == 1

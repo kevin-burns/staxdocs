@@ -136,7 +136,7 @@ HTML entities are decoded; typographic characters (’ “ ”) are kept as they
 
 **Images** (18 of 100 pages): `img` is inline, `![alt](absolute-src)` with `alt` collapsed and
 `src` resolved like a link. The `starlight-image-zoom-zoomable` wrapper is inline; its zoom
-`button` is dropped. Image URLs are not added to `links`, which list documentation links.
+`button` is dropped. Image URLs are not added to `links`, which list the section's hyperlinks.
 
 **`<br>`** renders as the literal `<br>` (GFM inline HTML), in cells and paragraphs alike.
 
@@ -181,17 +181,21 @@ Same convention as docs-lookup:
 Defined in `staxdocs.schema.json` under `$defs`: `page`, `section`, `hit`, `find_result`,
 `outline_result`, `section_result`, `index_result`, `event`.
 
+The key order of every CLI JSON result, and of the MCP text content, is the schema's
+`properties` order (MCP `structuredContent` keys are alphabetical). `hit` deliberately has no
+`last_updated` (§4.3).
+
 ### 4.3 Commands (v1)
 
 | Command | Result | Notes |
 |---|---|---|
 | `find <words...> [--lang en\|de] [--limit N]` | `find_result` | BM25 over indexed sections. If the index is partial, ranks catalogue slugs, fetches the top N pages, and reports `index.complete: false` plus a `partial-index` event naming `staxdocs index` |
 | `get <path\|url> [--lang]` | `outline_result` | the page's section list; no bodies |
-| `section <path\|url> <anchor\|heading>` | `section_result` | the section plus its subsections (up to the next heading of the same or higher level). Each subsection is introduced by a markdown heading, `#` repeated `level` times, a space and the heading text; `links` merge in order without duplicates |
+| `section <path\|url> <anchor\|heading>` | `section_result` | the section plus its subsections (up to the next heading of the same or higher level). Each subsection is introduced by a markdown heading, `#` repeated `level` times, a space and the heading text; `links` merge in order without duplicates. `last_updated` (after `retrieved`) is the page's `last_updated` (§2.1), the same value `get` returns, or `null` if the page has none: a citation can state both when the page was updated and when it was retrieved. `section_result` carries it because it is the unit an agent quotes; `find` hits do not (they stay small: call `get` or `section` on the hit for the date) |
 | `index [--lang en\|de] [--all]` | `index_result` | builds or refreshes the local index with conditional GETs; resumable. A sitemap URL answering 403, 404 or 410 is `missing`, not `failed`: the live sitemap lists DE pages that exist only in EN (29 on 2026-12-15), and a browser User-Agent gets the same 403. A sitemap path the cache refuses (a `.` or `..` segment, a backslash, no leading `/`) is `failed` with the error `unsafe page path`, is never fetched, and does not stop the run: sitemap input is untrusted, and one bad entry must not keep the crawl from finishing |
 
-`search` (BM25 within one page) and `diff` (today vs the stored copy) from docs-lookup are
-deferred until the four above pass their goldens.
+`search` (BM25 within one page) and `diff` (today vs the stored copy) are not in v1; see the
+README's "Where it's going".
 
 ### 4.4 MCP mode (Go only)
 

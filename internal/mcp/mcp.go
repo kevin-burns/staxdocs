@@ -90,7 +90,11 @@ func (s *Server) Serve(ctx context.Context, lib *lookup.Library, in io.Reader, o
 const instructions = "Unofficial lookup over the STACKIT documentation (docs.stackit.cloud), " +
 	"in English (lang \"en\") and German (\"de\"). Not affiliated with or endorsed by STACKIT. " +
 	"Use find to rank sections, then get for a page's outline or section for one section's " +
-	"markdown. When find reports index.complete false, results may miss pages: a complete " +
+	"markdown. Cite every fact that you take from the docs. Give the section url with its " +
+	"#anchor, and last_updated and retrieved from the section result. Give the URL of each " +
+	"image or diagram that you use: images are in the markdown as absolute URLs. If find has " +
+	"no hits after you rephrase, say that you found nothing. Do not guess. " +
+	"When find reports index.complete false, results may miss pages: a complete " +
 	"index needs `staxdocs index --all`, run by the user in a terminal (it crawls the whole " +
 	"site), so ask the user before suggesting it."
 
@@ -224,7 +228,8 @@ func toolDefs() (map[string]*sdk.Tool, error) {
 			Title: "Find in the STACKIT docs",
 			Description: "Rank sections of the STACKIT documentation (docs.stackit.cloud) for a query " +
 				"(BM25). Returns hits with page title, section URL, score and snippet. No hits is not " +
-				"evidence the docs say nothing: rephrase, or try the other language." +
+				"evidence the docs say nothing: rephrase, or try the other language. A hit has no " +
+				"last_updated: read it with section before you cite it." +
 				" While the local index is partial, the best-matching unindexed pages are fetched " +
 				"from docs.stackit.cloud first." + indexAdvice,
 			InputSchema: json.RawMessage(`{"type": "object", "additionalProperties": false,
@@ -254,7 +259,9 @@ func toolDefs() (map[string]*sdk.Tool, error) {
 			Title: "One section of a STACKIT docs page",
 			Description: "One section of a page as markdown, with its subsections and links. The " +
 				"page is fetched from docs.stackit.cloud unless the local copy is from today. An " +
-				"unknown section is an error that lists the page's anchors.",
+				"unknown section is an error that lists the page's anchors. Cite url, last_updated " +
+				"and retrieved for each fact you use. Images stay in the markdown as absolute URLs, " +
+				"not in links.",
 			InputSchema: json.RawMessage(`{"type": "object", "additionalProperties": false,
 				"required": ["page", "section"],
 				"properties": {"page": ` + pageSchema + `,

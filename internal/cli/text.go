@@ -35,6 +35,9 @@ func text(result any) (string, error) {
 	case contract.SectionResult:
 		lines := []string{"title: " + r.Title, "url: " + r.URL, "section: " + r.Section,
 			"retrieved: " + r.Retrieved}
+		if r.LastUpdated != nil && *r.LastUpdated != "" {
+			lines = append(lines, "last updated: "+*r.LastUpdated)
+		}
 		for _, u := range r.Links {
 			lines = append(lines, "link: "+u)
 		}

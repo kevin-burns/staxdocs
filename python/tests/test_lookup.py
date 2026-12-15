@@ -4,6 +4,7 @@ from staxdocs.lookup import LookupError_
 
 EN_PATH = "/products/demo/notes/how-tos/rotate-notes-keys/"
 EN = BASE + EN_PATH
+LIMITS_PATH = "/products/demo/notes/reference/limits/"
 
 
 def test_resolve_accepts_url_path_and_bare_path(library):
@@ -38,6 +39,16 @@ def test_next_day_revalidates_with_a_conditional_get(library, site, clock):
 
 def test_section_by_heading_is_case_insensitive(library):
     assert library.section(EN_PATH, "delete OLD keys", "en").section == "Delete old keys"
+
+
+def test_section_carries_the_page_last_updated_as_get_does(library):
+    outline = library.outline(EN_PATH, "en")
+    assert outline.last_updated == "2026-11-02T10:00:00.000Z"
+    assert library.section(EN_PATH, "#rotate-the-key", "en").last_updated == outline.last_updated
+
+
+def test_section_last_updated_is_none_when_the_page_has_no_date(library):
+    assert library.section(LIMITS_PATH, "#plans", "en").last_updated is None
 
 
 def test_unknown_section_lists_the_anchors(library):

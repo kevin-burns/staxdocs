@@ -78,13 +78,14 @@ type OutlineResult struct {
 }
 
 type SectionResult struct {
-	Title     string   `json:"title"`
-	URL       string   `json:"url"`
-	Section   string   `json:"section"`
-	Level     int      `json:"level"`
-	Retrieved string   `json:"retrieved"`
-	Markdown  string   `json:"markdown"`
-	Links     []string `json:"links"`
+	Title       string   `json:"title"`
+	URL         string   `json:"url"`
+	Section     string   `json:"section"`
+	Level       int      `json:"level"`
+	Retrieved   string   `json:"retrieved"`
+	LastUpdated *string  `json:"last_updated"`
+	Markdown    string   `json:"markdown"`
+	Links       []string `json:"links"`
 }
 
 // Failure is one page of an `index` run that failed for a reason other than missing.

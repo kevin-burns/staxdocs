@@ -278,7 +278,7 @@ func (l *Library) Section(ctx context.Context, ref, which, lang string) (contrac
 		links = append(links, add...)
 	}
 	return contract.SectionResult{Title: s.Page.Title, URL: anchorURL(s.Page, head), Section: head.Heading,
-		Level: head.Level, Retrieved: date(s.Retrieved), Markdown: strings.Join(parts, "\n\n"), Links: links}, nil
+		Level: head.Level, Retrieved: date(s.Retrieved), LastUpdated: s.Page.LastUpdated, Markdown: strings.Join(parts, "\n\n"), Links: links}, nil
 }
 
 func (l *Library) resolvePage(ctx context.Context, ref, lang string) (Stored, error) {

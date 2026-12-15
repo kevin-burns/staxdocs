@@ -4,6 +4,7 @@
   "section": "Rotate the key",
   "level": 2,
   "retrieved": "2026-12-15",
+  "last_updated": "2026-11-02T10:00:00.000Z",
   "markdown": "Choose a tool.\n\n**Tab: CLI**\n\n1. List the current keys.\n\n   ```bash\n   demo-cli keys list --project \"$PROJECT_ID\"\n   ```\n\n2. Create a new key and make it primary.\n\n   ```bash\n   demo-cli keys create --project \"$PROJECT_ID\"\n   demo-cli keys promote --project \"$PROJECT_ID\" --key \"$NEW_KEY_ID\"\n   ```\n\n**Tab: API**\n\nSend a `POST` request to the key endpoint.\n\n```bash\ncurl -X POST \"https://notes.api.example.invalid/v1/projects/$PROJECT_ID/keys\"\n```\n\nThe response names the new key.\n\n```json\n{\n  \"id\": \"key-2\",\n\n  \"primary\": true\n}\n```\n\n> [!WARNING]\n> Old keys stay valid for 24 hours. Delete them only after every client uses the new key.\n\n### Verify the rotation\n\nRun `demo-cli keys list` again. The new key shows *primary*.",
   "links": []
 }

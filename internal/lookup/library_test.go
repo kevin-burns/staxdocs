@@ -188,6 +188,26 @@ func TestSection(t *testing.T) {
 	}
 }
 
+func TestSectionCarriesThePageLastUpdated(t *testing.T) {
+	f := newFixture(t)
+	outline := must(f.lib.Outline(ctx, enPath, "en"))(t)
+	section := must(f.lib.Section(ctx, enPath, "#rotate-the-key", "en"))(t)
+	if outline.LastUpdated == nil || section.LastUpdated == nil || *section.LastUpdated != *outline.LastUpdated ||
+		*section.LastUpdated != "2026-11-02T10:00:00.000Z" {
+		t.Errorf("section last_updated %v, outline %v, want both 2026-11-02T10:00:00.000Z", section.LastUpdated, outline.LastUpdated)
+	}
+}
+
+func TestSectionLastUpdatedIsNullWhenThePageHasNoDate(t *testing.T) {
+	got := must(newFixture(t).lib.Section(ctx, "/products/demo/notes/reference/limits/", "#plans", "en"))(t)
+	if got.LastUpdated != nil {
+		t.Fatalf("last_updated %q, want nil", *got.LastUpdated)
+	}
+	if enc := string(encode(t, got)); !strings.Contains(enc, `"retrieved": "2026-12-15",`+"\n"+`  "last_updated": null,`) {
+		t.Errorf("encoded result lacks last_updated null right after retrieved:\n%s", enc)
+	}
+}
+
 func TestUnknownSectionListsTheAnchors(t *testing.T) {
 	_, err := newFixture(t).lib.Section(ctx, enPath, "#nope", "en")
 	wantLookupError(t, err, "no section '#nope'; sections: #_top, #prerequisites, #rotate-the-key")

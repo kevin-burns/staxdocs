@@ -16,11 +16,15 @@ Nothing is released yet. The entries below list what the first release contains.
 - `staxdocs get <path|url>` prints the outline of one page: the section list, without bodies.
 - `staxdocs section <path|url> <anchor|heading>` prints one section and its subsections as
   markdown.
+- `section` results carry `last_updated`, the page's date or `null`, after `retrieved`. It is
+  the same value that `get` returns. A citation of a section can then give both the date the
+  page was updated and the date staxdocs retrieved it. The plain-text output prints it as a
+  `last updated:` line, and leaves the line out when the page has no date.
 - `staxdocs index` builds or refreshes the local index. It accepts `--lang en|de`, `--all` and
   `--workers N`. It resumes after an interruption and uses conditional GETs, so a 304 keeps
   the stored page.
 - English and German. The default language is `en`.
-- `--json` on every command. The shapes are stable and are in
+- `--json` on `find`, `get`, `section` and `index`. The shapes are stable and are in
   `contract/staxdocs.schema.json`.
 - `--cache DIR` and `STAXDOCS_CACHE` select the cache directory. Without them, the cache is
   in `~/Library/Caches/staxdocs` on macOS, else `$XDG_CACHE_HOME/staxdocs`, else

@@ -33,6 +33,9 @@ func TestText(t *testing.T) {
 		{"section", contract.SectionResult{Title: "T", URL: "u#a", Section: "A", Retrieved: "r",
 			Markdown: "body", Links: []string{"l1", "l2"}},
 			"title: T\nurl: u#a\nsection: A\nretrieved: r\nlink: l1\nlink: l2\n\nbody\n"},
+		{"section with last updated", contract.SectionResult{Title: "T", URL: "u#a", Section: "A", Retrieved: "r",
+			LastUpdated: &updated, Markdown: "body", Links: []string{"l1"}},
+			"title: T\nurl: u#a\nsection: A\nretrieved: r\nlast updated: 2026-11-02\nlink: l1\n\nbody\n"},
 		{"index", contract.IndexResult{Langs: []string{"en", "de"}, Catalogue: 9, Fetched: 3, Unchanged: 2, Skipped: 1,
 			Missing: []string{"m1"}, Failed: []contract.Failure{{URL: "f1", Error: "HTTP 500 after 3 attempts"}}, Seconds: 12},
 			"en+de: 9 pages, 3 fetched, 2 unchanged, 1 excluded by robots.txt, 1 missing, 1 failed, 12.0s\n" +

@@ -77,6 +77,7 @@ class SectionResult:
     section: str
     level: int
     retrieved: str
+    last_updated: str | None
     markdown: str
     links: list[str]
 
@@ -215,6 +216,7 @@ class Library:
             head.heading,
             head.level,
             s.retrieved[:10],
+            s.page.last_updated,
             "\n\n".join(parts),
             links,
         )

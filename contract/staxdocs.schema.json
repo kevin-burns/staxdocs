@@ -122,13 +122,14 @@
     "section_result": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["title", "url", "section", "level", "retrieved", "markdown", "links"],
+      "required": ["title", "url", "section", "level", "retrieved", "last_updated", "markdown", "links"],
       "properties": {
         "title": { "type": "string" },
         "url": { "type": "string", "description": "page URL with the section anchor" },
         "section": { "type": "string" },
         "level": { "type": "integer", "minimum": 1, "maximum": 6 },
         "retrieved": { "type": "string", "format": "date" },
+        "last_updated": { "type": ["string", "null"], "description": "the page's last-updated date, as get returns it; null if the page has none" },
         "markdown": { "type": "string", "description": "the section and its subsections, subsection headings rendered as markdown headings" },
         "links": { "type": "array", "items": { "type": "string" } }
       }
