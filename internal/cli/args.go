@@ -184,8 +184,8 @@ func parse(argv []string) (a args, out string, err error) {
 	if extras = append(extras, subExtras...); len(extras) > 0 {
 		return a, "", usagef("unrecognized arguments: %s", strings.Join(extras, " "))
 	}
-	if a.command == "index" && a.workers < 1 { // the reference's thread pool raises on 0
-		return a, "", usagef("argument --workers: must be 1 or more, not %d", a.workers)
+	if a.command == "index" && (a.workers < 1 || a.workers > maxWorkers) { // contract §6
+		return a, "", usagef("argument --workers: must be from 1 to %d, not %d", maxWorkers, a.workers)
 	}
 	if a.cache == "" && wasSet(c.fs, "cache") {
 		a.cache = "." // pathlib.Path("") is "."

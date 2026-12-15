@@ -74,8 +74,10 @@ func TestParseMatchesArgparse(t *testing.T) {
 		{argv: "find x --limit abc", err: "argument --limit: invalid int value: 'abc'"},
 		{argv: "find x --limit 1.5", err: "argument --limit: invalid int value: '1.5'"},
 		{argv: "find x --lang fr", err: "argument --lang: invalid choice: 'fr' (choose from 'en', 'de')"},
-		// Not argparse: Python's thread pool raises a traceback on 0 workers; Go says so up front.
-		{argv: "index --workers 0", err: "argument --workers: must be 1 or more, not 0"},
+		// Contract §6: 1 to 8 workers, checked after parsing in both implementations.
+		{argv: "index --workers 0", err: "argument --workers: must be from 1 to 8, not 0"},
+		{argv: "index --workers 9", err: "argument --workers: must be from 1 to 8, not 9"},
+		{argv: "index --workers -1", err: "argument --workers: must be from 1 to 8, not -1"},
 	}
 	for _, c := range cases {
 		t.Run(c.argv, func(t *testing.T) {

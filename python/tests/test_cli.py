@@ -1,5 +1,6 @@
 import json
 
+import pytest
 from conftest import golden_bytes
 from staxdocs.cli import main
 
@@ -101,3 +102,10 @@ def test_status_events_escape_line_separators(capsys, library):
     assert " " not in err and " " not in err
     assert json.loads(err)["message"].startswith("/x y z/ is not in the catalogue")
     assert "\\u2028" in err and "\\u2029" in err
+
+
+@pytest.mark.parametrize("workers", ["0", "9", "-1"])
+def test_workers_outside_one_to_eight_is_a_usage_error(workers, capsys):
+    assert main(["index", "--json", "--workers", workers]) == 2
+    event = json.loads(capsys.readouterr().err.splitlines()[-1])
+    assert event == {"type": "error", "message": f"usage: argument --workers: must be from 1 to 8, not {workers}"}

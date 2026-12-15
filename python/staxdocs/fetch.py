@@ -22,6 +22,7 @@ HOST = "docs.stackit.cloud"
 TIMEOUT = 30
 ATTEMPTS = 3
 WORKERS = 4
+MAX_WORKERS = 8  # contract §6: nobody points a large pool at the site
 MAX_REDIRECTS = 5
 MAX_RETRY_AFTER = 60
 RETRY_STATUS = {429, 500, 502, 503, 504}

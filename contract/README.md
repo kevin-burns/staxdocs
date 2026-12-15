@@ -203,7 +203,8 @@ the last line of a successful run.
 ## 6. Network manners
 
 - User-Agent: `staxdocs/<version> (+https://github.com/kevin-burns/staxdocs; unofficial)`.
-- At most 4 concurrent requests by default. Retries with exponential backoff on 429, 5xx and
+- At most 4 concurrent requests by default; `--workers` accepts 1 to 8 and anything else is a
+  usage error (exit 2). Retries with exponential backoff on 429, 5xx and
   connection errors, honouring `Retry-After`; 3 attempts.
 - Refresh sends `If-None-Match` / `If-Modified-Since`; a 304 keeps the stored page.
 - Redirects stay on the same hostname (port ignored). A `Location` resolves like a link

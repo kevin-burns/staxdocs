@@ -22,6 +22,8 @@ const (
 	CatalogueMaxAge = 24 * time.Hour
 	// DefaultWorkers is the concurrent request limit of `index` (contract §6).
 	DefaultWorkers = 4
+	// MaxWorkers caps --workers so nobody can point a large pool at the site (contract §6).
+	MaxWorkers = 8
 	// ExtractorVersion is stamped on every stored page; pages of an older one are re-fetched
 	// unconditionally. internal/extract owns the number.
 	ExtractorVersion = extract.ExtractorVersion

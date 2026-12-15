@@ -41,7 +41,7 @@ Put flags before or after the words. Each command takes its own flags.
 | `staxdocs find <words...> [--lang en\|de] [--limit N]` | Ranked sections: title, URL, section, snippet |
 | `staxdocs get <path\|url> [--lang en\|de]` | Page outline: section list, no bodies |
 | `staxdocs section <path\|url> <anchor\|heading> [--lang en\|de]` | One section plus its subsections, as markdown |
-| `staxdocs index [--lang en\|de] [--all] [--workers N]` | Builds or refreshes the local index |
+| `staxdocs index [--lang en\|de] [--all] [--workers N]` | Builds or refreshes the local index. `--workers` accepts 1 to 8 (default 4) |
 
 Flags for all commands: `--json` (JSON on stdout, JSON Lines events on stderr), `--cache DIR` (cache directory), `-h`. Run `staxdocs --version` for the version.
 

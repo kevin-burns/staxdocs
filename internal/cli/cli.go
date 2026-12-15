@@ -25,7 +25,10 @@ const (
 	ExitPipe        = 141
 )
 
-const defaultWorkers = lookup.DefaultWorkers
+const (
+	defaultWorkers = lookup.DefaultWorkers
+	maxWorkers     = lookup.MaxWorkers
+)
 
 // Deps is the outside world of a run, so that tests can build the Library on fakes.
 type Deps struct {

@@ -122,7 +122,7 @@ The default language is English. A page argument can be a path or a full URL. A 
 | `staxdocs find <words...> [--lang en\|de] [--limit N]` | The best-matching sections across the docs, 5 by default |
 | `staxdocs get <path\|url> [--lang en\|de]` | The page outline: title, dates and the section list, with no section text |
 | `staxdocs section <path\|url> <anchor\|heading> [--lang en\|de]` | One section plus its subsections, as markdown |
-| `staxdocs index [--lang en\|de] [--all] [--workers N]` | Builds or refreshes the local index. Without `--all` it covers the `--lang` language only |
+| `staxdocs index [--lang en\|de] [--all] [--workers N]` | Builds or refreshes the local index. Without `--all` it covers the `--lang` language only. `--workers` accepts 1 to 8 (default 4) |
 
 Every command also takes `--json` and `--cache DIR`. `staxdocs --version` prints the version.
 Put `--json` and the other command options after the command name.

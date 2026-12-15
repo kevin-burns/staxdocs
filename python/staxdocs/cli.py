@@ -14,7 +14,7 @@ import sys
 
 from . import __version__
 from .contract import dumps, escape_separators
-from .fetch import WORKERS, Fetcher
+from .fetch import MAX_WORKERS, WORKERS, Fetcher
 from .lookup import FindResult, IndexResult, Library, LookupError_, OutlineResult, SectionResult
 from .store import Store, default_root
 
@@ -68,6 +68,10 @@ def main(argv: list[str] | None = None, *, library: Library | None = None) -> in
         args = build_parser().parse_args(argv)
     except _Usage as e:
         _status(as_json, {"type": "error", "message": f"usage: {e}"})
+        return EXIT_FAIL
+    if args.command == "index" and not 1 <= args.workers <= MAX_WORKERS:
+        message = f"usage: argument --workers: must be from 1 to {MAX_WORKERS}, not {args.workers}"
+        _status(as_json, {"type": "error", "message": message})
         return EXIT_FAIL
     emit = _emitter(args.json)
     lib = library or Library(Store(args.cache or default_root()), Fetcher(emit=emit), emit=emit)
