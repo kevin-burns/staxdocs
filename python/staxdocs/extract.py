@@ -46,6 +46,8 @@ _INLINE = {
     "var",
     "samp",
     "br",
+    "img",
+    "starlight-image-zoom-zoomable",  # wraps every content image; its zoom <button> is dropped
 }
 _HEADINGS = {"h2": 2, "h3": 3, "h4": 4, "h5": 5, "h6": 6}
 # Layout lists: a <ul> used to stack components, rendered without bullet markers.
@@ -375,6 +377,8 @@ class _Renderer:
             return [b for li in node.elements() for b in self.blocks(li.children)]
         if node.tag in ("ul", "ol"):
             return [self.list(node)]
+        if node.tag == "table":
+            return [self.table(node)]
         if node.tag == "div" and "expressive-code" in node.classes:
             return [self.code(node)]
         if node.tag == "aside" and "astro-aside" in node.classes:
@@ -388,6 +392,11 @@ class _Renderer:
             return ""
         if node.tag == "code":
             return f"`{node.text()}`"
+        if node.tag == "br":
+            return "<br>"
+        if node.tag == "img":
+            src = urllib.parse.urljoin(self.page_url, node.attrs.get("src", ""))
+            return f"![{_collapse(node.attrs.get('alt', ''))}]({src})"
         inner = self.inline_children(node)
         if node.tag in ("strong", "b"):
             return f"**{inner}**"
@@ -423,6 +432,37 @@ class _Renderer:
             rendered.append("\n\n".join([text, *(_indent(b, len(marker)) for b in rest)]))
         tight = all(len(item) <= 1 for item in items)
         return ("\n" if tight else "\n\n").join(rendered)
+
+    def table(self, node: _Node) -> str:
+        """GFM table (contract §2.4). Header = the <thead> row, or the first row without one.
+        Alignment comes from the header cells' text-align. Short rows are padded."""
+        rows = [tr for tr in node.walk() if tr.tag == "tr"]
+        if not rows:
+            return ""
+        head = next((tr for tr in rows if tr.parent and tr.parent.tag == "thead"), rows[0])
+        body = [tr for tr in rows if tr is not head]
+        header_cells = [c for c in head.elements() if c.tag in ("th", "td")]
+        width = len(header_cells)
+        align = {"left": ":---", "center": ":---:", "right": "---:"}
+
+        def alignment(cell: _Node) -> str:
+            style = cell.attrs.get("style", "").replace(" ", "")
+            value = next((v for k, v in align.items() if f"text-align:{k}" in style), "---")
+            return value
+
+        def row(cells: list[str]) -> str:
+            cells = cells + [""] * (width - len(cells))
+            return "| " + " | ".join(cells) + " |"
+
+        out = [row([self.cell(c) for c in header_cells]), row([alignment(c) for c in header_cells])]
+        out += [row([self.cell(c) for c in tr.elements() if c.tag in ("th", "td")]) for tr in body]
+        return "\n".join(out)
+
+    def cell(self, node: _Node) -> str:
+        """One table cell on one line: its blocks joined with <br>, newlines inside a block
+        become <br>, and | is escaped everywhere, code spans included (GFM requires it)."""
+        text = "<br>".join(b.replace("\n", "<br>") for b in self.blocks(node.children))
+        return text.replace("|", "\\|")
 
     def code(self, node: _Node) -> str:
         pre = node.find(lambda n: n.tag == "pre")

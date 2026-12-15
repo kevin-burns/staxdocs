@@ -20,7 +20,7 @@ from .contract import Catalogue, CatalogueEntry, Page, Section, dumps
 
 # Bump when extraction output changes: stored pages of an older version are re-fetched
 # unconditionally, because a 304 would keep markdown the new rules never produced.
-EXTRACTOR_VERSION = 2
+EXTRACTOR_VERSION = 3
 
 
 def default_root() -> pathlib.Path:

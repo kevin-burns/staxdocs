@@ -1,0 +1,41 @@
+{
+  "url": "https://docs.stackit.cloud/products/demo/notes/reference/limits/",
+  "lang": "en",
+  "title": "Demo Notes limits",
+  "last_updated": null,
+  "alternates": {
+    "en": "https://docs.stackit.cloud/products/demo/notes/reference/limits/"
+  },
+  "sections": [
+    {
+      "anchor": "_top",
+      "heading": "Demo Notes limits",
+      "level": 1,
+      "markdown": "",
+      "links": []
+    },
+    {
+      "anchor": "plans",
+      "heading": "Plans",
+      "level": 2,
+      "markdown": "| Plan | Notes per notebook | Regions |\n| :--- | :---: | --- |\n| `free` | 100 | eu01 |\n| **team** (Preview) | 10 000 | eu01<br>eu02 |\n| enterprise | unlimited | On request.<br>See [notebooks](https://docs.stackit.cloud/products/demo/notes/how-tos/manage-notebooks/) \\| `a\\|b`. |\n| legacy |  |  |",
+      "links": [
+        "https://docs.stackit.cloud/products/demo/notes/how-tos/manage-notebooks/"
+      ]
+    },
+    {
+      "anchor": "screens",
+      "heading": "Screens",
+      "level": 2,
+      "markdown": "![Notes overview with the Create button highlighted.](https://docs.stackit.cloud/_astro/notes-overview.Ab12Cd.webp)\n\n1. Open a notebook.\n\n   ![An open notebook](https://docs.stackit.cloud/_astro/notebook.Ef34Gh.webp)",
+      "links": []
+    },
+    {
+      "anchor": "nested-lists",
+      "heading": "Nested lists",
+      "level": 2,
+      "markdown": "- Text item\n\n  - child one\n  - child two\n\n- Plain item\n\n1. Step with options:\n\n   - option `a`\n   - option `b`\n\n2. Step with substeps\n\n   1. first\n   2. second",
+      "links": []
+    }
+  ]
+}

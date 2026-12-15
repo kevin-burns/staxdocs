@@ -13,6 +13,7 @@ DE = BASE + "/de/products/demo/notes/how-tos/rotate-notes-keys/"
         (DE, "de-rotate-notes-keys.json"),
         (BASE + "/products/demo/notes/how-tos/manage-notebooks/", "en-manage-notebooks.json"),
         (BASE + "/products/demo/notes/release-notes/", "en-release-notes.json"),
+        (BASE + "/products/demo/notes/reference/limits/", "en-limits.json"),
     ],
     ids=lambda x: x.rsplit("/", 2)[-2] if x.startswith("http") else x,
 )

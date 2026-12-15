@@ -111,7 +111,30 @@ HTML entities are decoded; typographic characters (’ “ ”) are kept as they
 
 `details` and `summary` render their children in place (FAQ answers follow their question).
 
-Not yet specified, and so not yet in any fixture: tables, images, `blockquote`, nested lists. A first real crawl will show which of them occur; each gets a rule here and a
+**Tables** (on 23 of 100 sampled EN pages; 365 tables in the 534-page set, all with a
+`<thead>`, none with `colspan`/`rowspan`, measured 2026-12-15) render as GFM:
+
+- header row = the `<thead>` row (the first `<tr>` if there is none); then a separator row
+  from each header cell's `style` `text-align`: `left` → `:---`, `center` → `:---:`,
+  `right` → `---:`, none → `---`; then one row per body `<tr>`.
+- a row is `| ` + cells joined with ` | ` + ` |`; a short row is padded with empty cells to
+  the header's width.
+- a cell is its blocks joined with `<br>`, any newline inside a block also becomes `<br>`,
+  and every `|` is escaped as `\|`, inside code spans too (GFM requires it).
+- the table's expand button (`table-expand-btn` holding a `button`) is dropped with the
+  button rule.
+
+**Images** (18 of 100 pages): `img` is inline, `![alt](absolute-src)` with `alt` collapsed and
+`src` resolved like a link. The `starlight-image-zoom-zoomable` wrapper is inline; its zoom
+`button` is dropped. Image URLs are not added to `links`, which list documentation links.
+
+**`<br>`** renders as the literal `<br>` (GFM inline HTML), in cells and paragraphs alike.
+
+**Nested lists** need no rule of their own: the inner list is one more block in the item,
+indented by the marker width like any later block (fixture: `en-limits.json`).
+
+Not yet specified: `blockquote` (2 of 100 pages), `hr` (1 of 100). They render their
+children in place until a rule says otherwise. A first real crawl will show which of them occur; each gets a rule here and a
 fixture before code handles it.
 
 ## 3. JSON serialisation (byte-exact)
