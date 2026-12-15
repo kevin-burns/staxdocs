@@ -7,6 +7,8 @@ project_name: staxdocs
 before:
   hooks:
     - go mod tidy
+    # The licences of the modules linked into the binary; the archives carry the file.
+    - sh .github/scripts/third_party_licenses.sh
     - go test ./...
 
 builds:
@@ -35,6 +37,7 @@ archives:
       - README*
       - LICENSE*
       - CHANGELOG*
+      - THIRD_PARTY_LICENSES
 
 checksum:
   name_template: "checksums.txt"
@@ -55,7 +58,7 @@ homebrew_casks:
   - name: staxdocs
     directory: Casks
     homepage: https://github.com/kevin-burns/staxdocs
-    description: "Unofficial CLI to search and read the STACKIT product docs (EN and DE), with JSON output for agents"
+    description: "Unofficial CLI and MCP server to search and read the STACKIT product docs (EN and DE), with JSON output for agents"
     binaries:
       - staxdocs
     repository:

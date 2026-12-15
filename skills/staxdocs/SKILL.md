@@ -22,6 +22,20 @@ The docs are not hosted by this tool. Each user crawls the docs once into a loca
 3. On macOS or Linux, the user installs with `brew install kevin-burns/tap/staxdocs` (after the first release).
 4. On any system, the user can install with `go install github.com/kevin-burns/staxdocs@latest` (Go 1.27 or later).
 
+## Use the MCP tools if they exist
+
+`staxdocs mcp` runs the same lookups as an MCP server. If your client lists the tools `find`, `get` and `section` from a server named `staxdocs`, call them instead of the shell commands. Each tool does the same as the command with the same name. The rest of this file applies to both.
+
+1. Call `find` with `query`. Optional: `lang` (`en` or `de`) and `limit`.
+2. Call `section` with `page` and `section` for the best hit. Use the URL and the `#anchor` of the hit.
+3. Call `get` with `page` if you need the outline of the page.
+4. Read the first text item of a result. It is the same JSON as `--json` prints.
+5. If `find` returns a second text item, the index is partial. Tell the user.
+6. If `hits` is empty, change the words. An empty list is a result, not an error.
+7. If a call returns an error, read its text. The session continues.
+
+`index` is not a tool. If the index is partial, ask the user to run `staxdocs index --all` in a terminal.
+
 ## Find an answer
 
 1. Run `staxdocs find <words...> --limit 5`. Use the words a docs author would use. Example: `staxdocs find suspend bucket versioning --limit 5`.
@@ -42,8 +56,9 @@ Put flags before or after the words. Each command takes its own flags.
 | `staxdocs get <path\|url> [--lang en\|de]` | Page outline: section list, no bodies |
 | `staxdocs section <path\|url> <anchor\|heading> [--lang en\|de]` | One section plus its subsections, as markdown |
 | `staxdocs index [--lang en\|de] [--all] [--workers N]` | Builds or refreshes the local index. `--workers` accepts 1 to 8 (default 4) |
+| `staxdocs mcp [--cache DIR]` | Serves `find`, `get` and `section` as MCP tools on stdio. A user starts it from the client. Do not run it in the shell |
 
-Flags for all commands: `--json` (JSON on stdout, JSON Lines events on stderr), `--cache DIR` (cache directory), `-h`. Run `staxdocs --version` for the version.
+Flags for `find`, `get`, `section` and `index`: `--json` (JSON on stdout, JSON Lines events on stderr), `--cache DIR` (cache directory), `-h`. Run `staxdocs --version` for the version.
 
 A `<path>` is the URL path, for example `/products/storage/object-storage/`. A `<url>` is the full `https://docs.stackit.cloud/...` address. The second argument of `section` is an `#anchor` or the heading text.
 

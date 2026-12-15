@@ -1,6 +1,6 @@
 # staxdocs
 
-![staxdocs: unofficial command-line search over the STACKIT product docs, in English and German](docs/img/social-preview.png)
+![staxdocs: unofficial command-line and MCP search over the STACKIT product docs, in English and German](docs/img/social-preview.png)
 
 staxdocs is an **unofficial** command-line tool that searches and reads the STACKIT product
 documentation at [docs.stackit.cloud](https://docs.stackit.cloud), in English and German. The
@@ -8,7 +8,8 @@ author is not affiliated with STACKIT, and STACKIT does not endorse this tool.
 
 It builds a local index of the docs on your machine and ranks sections for a query. It prints
 a page's outline, or one section as markdown. Every command has a JSON form with a fixed shape,
-so an AI agent can call it and parse the result without screen-scraping.
+so an AI agent can call it and parse the result without screen-scraping. The same lookups are
+also a local MCP server over stdio: `staxdocs mcp` ([setup](#use-from-an-mcp-client)).
 
 Status: no release yet. The first release is [VERSION], on [RELEASE DATE].
 
@@ -123,10 +124,14 @@ The default language is English. A page argument can be a path or a full URL. A 
 | `staxdocs get <path\|url> [--lang en\|de]` | The page outline: title, dates and the section list, with no section text |
 | `staxdocs section <path\|url> <anchor\|heading> [--lang en\|de]` | One section plus its subsections, as markdown |
 | `staxdocs index [--lang en\|de] [--all] [--workers N]` | Builds or refreshes the local index. Without `--all` it covers the `--lang` language only. `--workers` accepts 1 to 8 (default 4) |
+| `staxdocs mcp [--cache DIR]` | Serves `find`, `get` and `section` as the tools of an MCP server on stdio |
 
-Every command also takes `--json` and `--cache DIR`. `staxdocs --version` prints the version.
-Put `--json` and the other command options after the command name.
+`find`, `get`, `section` and `index` also take `--json` and `--cache DIR`. `staxdocs --version`
+prints the version. Put `--json` and the other command options after the command name.
 `staxdocs --json find ...` is a usage error.
+
+`staxdocs mcp [--cache DIR]` starts the MCP server. It takes no other option. It does not
+accept `--json`. See [Use from an MCP client](#use-from-an-mcp-client).
 
 ## For agents: JSON output and exit codes
 
@@ -176,6 +181,60 @@ A miss looks like this:
 $ staxdocs find zzqxvw
 no match for 'zzqxvw' in 1033 indexed en pages
 ```
+
+## Use from an MCP client
+
+`staxdocs mcp` is a Model Context Protocol server. It works with any MCP client and with any
+model that supports tool calling. It talks JSON-RPC on stdin and stdout. Your MCP client starts
+it as a child process. You do not run it in a terminal yourself.
+
+The server has three tools. Each tool does the same as the command with the same name:
+
+| Tool | Arguments | Same as |
+|---|---|---|
+| `find` | `query` (required), `lang` (`en` or `de`, default `en`), `limit` (integer, 0 or more, default 5) | `staxdocs find` |
+| `get` | `page` (path or URL, required), `lang` | `staxdocs get` |
+| `section` | `page` and `section` (an `#anchor` or a heading), both required, `lang` | `staxdocs section` |
+
+`index` is not a tool. It crawls the whole site, so you start it from a terminal. Build the
+index first:
+
+1. Install staxdocs. The binary must be on the `PATH` of your MCP client.
+2. Run `staxdocs index --all`.
+3. Add the server to your client. Use the entry below.
+4. Restart the client if it does not load the new server by itself.
+5. Ask the client a question about a STACKIT product. The client can then call the `find` tool.
+
+Add this entry to the client's list of MCP servers. The name of the file is different in each
+client. Read the documentation of your client to find it.
+
+```json
+{"mcpServers":{"staxdocs":{"command":"staxdocs","args":["mcp"]}}}
+```
+
+Some clients have a command for this. For example, Claude Code adds the server with this
+command:
+
+```
+claude mcp add staxdocs -- staxdocs mcp
+```
+
+To use a cache directory other than the default, add `--cache` and the directory to `args`.
+
+What the server does:
+
+- A tool result carries the same JSON as `--json` prints, as structured content. The first text
+  item of the result is that JSON, byte for byte.
+- Every tool has the read-only annotation.
+- A `find` with no match is a result with an empty `hits` list. It is not an error.
+- A page that is not in the catalogue, an unknown section, or a fetch failure is a tool
+  error. The session continues.
+- If the index is partial, `find` fetches the best-matching pages on demand. It adds a
+  second text item that says the index is partial. Ask the user to run `staxdocs index --all`.
+- stdout carries the protocol and nothing else. Events go to stderr as JSON Lines. There is no
+  `done` event.
+- The server runs one tool call at a time. It ends at the end of stdin or on Ctrl-C. At the
+  end of stdin, it first sends the replies that it owes. It waits at most 10 seconds for them.
 
 ## How fetching works
 
@@ -255,7 +314,8 @@ staxdocs builds its index on your machine, in English and German.
 
 ## Claude skill
 
-[`skills/staxdocs/SKILL.md`](skills/staxdocs/SKILL.md) is a Claude skill that calls staxdocs.
+[`skills/staxdocs/SKILL.md`](skills/staxdocs/SKILL.md) is a Claude skill that calls the
+staxdocs command line. It is an alternative to the MCP server.
 To install it for Claude Code:
 
 1. Install staxdocs.
@@ -266,7 +326,6 @@ To install it for Claude Code:
 
 - Search within one page.
 - A diff between the live page and the stored copy.
-- An MCP mode. The plan is a local stdio MCP server over the same index.
 
 ## Contributing
 

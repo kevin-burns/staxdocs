@@ -13,6 +13,7 @@ import (
 
 	"github.com/kevin-burns/staxdocs/contract"
 	"github.com/kevin-burns/staxdocs/internal/lookup"
+	"github.com/kevin-burns/staxdocs/internal/mcp"
 	"github.com/kevin-burns/staxdocs/internal/version"
 )
 
@@ -40,6 +41,8 @@ type Deps struct {
 	Open func(cache string, workers int, emit lookup.Emit) (lib *lookup.Library, release func() error, err error)
 	// StderrTTY: stderr is a terminal, so progress redraws one line in place.
 	StderrTTY bool
+	// Stdin is what `mcp` reads its client's requests from. No other command reads stdin.
+	Stdin io.Reader
 }
 
 func versionString() string { return version.Version }
@@ -54,6 +57,9 @@ func Run(ctx context.Context, argv []string, stdout, stderr io.Writer, deps Deps
 	}
 	if out != "" { // --help or --version
 		return written(stdout, out, nil)
+	}
+	if a.command == "mcp" {
+		return serveMCP(ctx, a, stdout, stderr, deps)
 	}
 	em := newEmitter(stderr, a.json, deps.StderrTTY)
 	lib, release, err := deps.Open(a.cache, a.workers, em.emit)
@@ -127,6 +133,37 @@ func dispatch(ctx context.Context, lib *lookup.Library, a args) (any, int, error
 		return r, ExitFail, err
 	}
 	return r, ExitOK, nil
+}
+
+// serveMCP is `mcp` (contract §4.4): an MCP server on stdin and stdout until stdin ends or
+// ctx is cancelled, both exit 0. stdout carries the protocol only; events go to stderr as
+// JSON Lines, as with --json.
+func serveMCP(ctx context.Context, a args, stdout, stderr io.Writer, deps Deps) int {
+	em := newEmitter(stderr, true, false)
+	if deps.Stdin == nil {
+		em.emit(lookup.Event{Type: "error", Message: "mcp: no stdin"})
+		return ExitFail
+	}
+	srv := mcp.New(em.emit)
+	lib, release, err := deps.Open(a.cache, 0, srv.Emit)
+	if err != nil {
+		em.emit(lookup.Event{Type: "error", Message: err.Error()})
+		return ExitFail
+	}
+	err = srv.Serve(ctx, lib, deps.Stdin, stdout)
+	if release != nil {
+		if rerr := release(); rerr != nil && err == nil {
+			err = rerr
+		}
+	}
+	if err != nil {
+		if brokenPipe(err) {
+			return ExitPipe
+		}
+		em.emit(lookup.Event{Type: "error", Message: "mcp: " + err.Error()})
+		return pipeOr(em, ExitFail)
+	}
+	return pipeOr(em, ExitOK)
 }
 
 // written writes s to stdout: ExitOK, ExitPipe when the reader has gone (contract §4.1), or

@@ -2,7 +2,7 @@
 
 Unofficial. I am not affiliated with STACKIT. Released [RELEASE DATE] as version [VERSION].
 
-staxdocs is a command-line tool for the STACKIT product documentation at docs.stackit.cloud, in English and German. It builds a local index of the docs on your machine. `find` ranks sections across all pages, `get` prints the outline of one page, and `section` prints one section as markdown. Every command can print JSON, so a script or a coding agent can read the result. The licence is MIT. The code is at [LINK].
+staxdocs is a command-line tool for the STACKIT product documentation at docs.stackit.cloud, in English and German. It builds a local index of the docs on your machine. `find` ranks sections across all pages, `get` prints the outline of one page, and `section` prints one section as markdown. Every command can print JSON, so a script or a coding agent can read the result. `staxdocs mcp` serves `find`, `get` and `section` as tools of a local MCP server on stdio. The licence is MIT. The code is at [LINK].
 
 ## Why it exists
 
@@ -64,7 +64,8 @@ The set is small and I wrote it, so read these numbers as results on my own ques
 - German ranking is weaker than English. German compound words and different vocabulary hurt it. This is a known limit.
 - The 29 missing German pages are not in the index.
 - The eval set has 46 queries. It is not a measure of how it does on yours.
-- Not in v1: search within a page and diff. An MCP mode is planned, as a local stdio MCP over the same index.
+- Not in v1: search within a page and diff.
+- The MCP server has no `index` tool. You run `staxdocs index --all` yourself. Until then, `find` fetches the best-matching pages on demand and reports that the index is partial.
 
 ## Install
 
@@ -98,6 +99,15 @@ The release has builds for macOS, Linux and Windows, on amd64 and arm64. Each bu
 
 Add `--lang de` to a command to read the German docs.
 
+## Use it from an MCP client
+
+1. Run `staxdocs index --all` one time. `index` is not an MCP tool.
+2. In Claude Code, run `claude mcp add staxdocs -- staxdocs mcp`.
+3. For another client, add `{"mcpServers":{"staxdocs":{"command":"staxdocs","args":["mcp"]}}}` to the client's list of MCP servers.
+4. Ask a question about a STACKIT product.
+
+The server has three read-only tools: `find`, `get` and `section`. They do the same as the commands with the same names.
+
 ## Link
 
 [LINK]
@@ -108,7 +118,7 @@ Add `--lang de` to a command to read the German docs.
 
 staxdocs is an unofficial command-line tool for the STACKIT product docs, in English and German. I am not affiliated with STACKIT.
 
-It builds a local index on your machine. `staxdocs find` ranks sections, `staxdocs get` prints a page outline, and `staxdocs section` prints one section as markdown. Add `--json` and a script or coding agent can read the result.
+It builds a local index on your machine. `staxdocs find` ranks sections, `staxdocs get` prints a page outline, and `staxdocs section` prints one section as markdown. Add `--json` and a script or coding agent can read the result. `staxdocs mcp` serves the same lookups to an MCP client over stdio.
 
 Why: on 2026-12-15 I checked and found no `llms.txt` and no docs MCP server on docs.stackit.cloud. Context7 covers STACKIT's CLI, Terraform provider and Go SDK, not the product docs.
 
@@ -120,4 +130,4 @@ Each user crawls the docs themselves. Nothing is hosted and no docs content is r
 
 [LINK]
 
-#STACKIT #CLI
+#STACKIT #CLI #MCP

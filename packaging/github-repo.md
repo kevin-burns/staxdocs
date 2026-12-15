@@ -7,11 +7,11 @@ private until launch.
 
 One line. It says "unofficial".
 
-    Unofficial CLI to search and read the STACKIT product docs (EN and DE), with JSON output for agents
+    Unofficial CLI and MCP server to search and read the STACKIT product docs (EN and DE), with JSON output for agents
 
 ## Topics
 
-Lowercase and hyphenated. The limit is 20. This list has 9.
+Lowercase and hyphenated. The limit is 20. This list has 11.
 
 - `stackit`
 - `documentation`
@@ -21,11 +21,13 @@ Lowercase and hyphenated. The limit is 20. This list has 9.
 - `full-text-search`
 - `llm`
 - `ai-agents`
+- `mcp`
+- `model-context-protocol`
 - `unofficial`
 
-Each topic is true today. `mcp` is not in the list, because MCP mode is not in v1. Add `mcp`
-when the MCP mode ships. `claude` is not in the list, because the tool is not specific to
-Claude.
+Each topic is true today. `mcp` and `model-context-protocol` are in the list because
+`staxdocs mcp` is a local MCP server. `claude` is not in the list, because the tool is not
+specific to Claude.
 
 ## Set the description and topics
 
@@ -33,7 +35,7 @@ Claude.
 2. Run this command:
 
         gh repo edit kevin-burns/staxdocs \
-          --description "Unofficial CLI to search and read the STACKIT product docs (EN and DE), with JSON output for agents" \
+          --description "Unofficial CLI and MCP server to search and read the STACKIT product docs (EN and DE), with JSON output for agents" \
           --add-topic stackit \
           --add-topic documentation \
           --add-topic cli \
@@ -42,6 +44,8 @@ Claude.
           --add-topic full-text-search \
           --add-topic llm \
           --add-topic ai-agents \
+          --add-topic mcp \
+          --add-topic model-context-protocol \
           --add-topic unofficial
 
 3. Check the result:

@@ -10,3 +10,9 @@ import _ "embed"
 //
 //go:embed stopwords.json
 var StopwordsJSON []byte
+
+// SchemaJSON is contract/staxdocs.schema.json, the JSON shapes of §4.2. MCP mode publishes
+// the result shapes from it as the output schemas of its tools (§4.4).
+//
+//go:embed staxdocs.schema.json
+var SchemaJSON []byte

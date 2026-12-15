@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -70,6 +71,7 @@ func (f *siteFetcher) Get(ctx context.Context, url string, v *lookup.Validators)
 // every run of a test, the clock fixed at 2026-12-15T09:00:00Z, monotonic time standing still.
 type env struct {
 	t       *testing.T
+	stdin   io.Reader // Deps.Stdin
 	dir     string
 	site    *siteFetcher
 	caches  []string // the cache argument of every Open
@@ -83,7 +85,7 @@ func newEnv(t *testing.T) *env {
 }
 
 func (e *env) deps() Deps {
-	return Deps{StderrTTY: e.tty, Open: func(cache string, workers int, emit lookup.Emit) (*lookup.Library, func() error, error) {
+	return Deps{StderrTTY: e.tty, Stdin: e.stdin, Open: func(cache string, workers int, emit lookup.Emit) (*lookup.Library, func() error, error) {
 		e.caches = append(e.caches, cache)
 		e.workers = append(e.workers, workers)
 		st, err := store.Open(e.dir)
@@ -392,6 +394,7 @@ func TestHelpAndVersionGoToStdout(t *testing.T) {
 		{[]string{"get", "--help"}, helpGet},
 		{[]string{"section", "--he"}, helpSection},
 		{[]string{"index", "-h", "--limit", "x"}, helpIndex}, // help acts when met
+		{[]string{"mcp", "--help"}, helpMCP},
 	}
 	for _, c := range cases {
 		e := newEnv(t)
@@ -453,5 +456,83 @@ func TestTTYProgressIsRedrawnInPlace(t *testing.T) {
 	}
 	if n := strings.Count(stderr, "\n"); n != 1 {
 		t.Fatalf("%d newlines in %q, want only the one that ends the progress line", n, stderr)
+	}
+}
+
+// mcpRequests is a client's opening of a session and a few calls, as JSON Lines.
+const mcpRequests = `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"test","version":"0"}}}
+{"jsonrpc":"2.0","method":"notifications/initialized"}
+{"jsonrpc":"2.0","id":2,"method":"tools/list"}
+{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"get","arguments":{"page":"` + enPath + `"}}}
+{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"find","arguments":{"query":"rotate"}}}
+`
+
+// replies decodes stdout as JSON-RPC replies keyed by id, failing on any line that is not one.
+func replies(t *testing.T, stdout string) map[float64]map[string]any {
+	t.Helper()
+	out := map[float64]map[string]any{}
+	for _, line := range strings.Split(strings.TrimSuffix(stdout, "\n"), "\n") {
+		var msg map[string]any
+		if err := json.Unmarshal([]byte(line), &msg); err != nil || msg["jsonrpc"] != "2.0" {
+			t.Fatalf("stdout line %q is not a JSON-RPC message", line)
+		}
+		id, ok := msg["id"].(float64)
+		if !ok {
+			t.Fatalf("stdout line %q is not a reply", line)
+		}
+		out[id] = msg
+	}
+	return out
+}
+
+// `mcp` serves over Deps.Stdin and stdout through the same Deps.Open, writes nothing but the
+// protocol to stdout and the Library's events to stderr as JSON Lines, and exits 0 at EOF.
+func TestMCPServesStdinUntilEOF(t *testing.T) {
+	e := newEnv(t)
+	e.stdin = strings.NewReader(mcpRequests)
+	code, out, stderr := e.run("mcp", "--cache", "/somewhere")
+	if code != ExitOK {
+		t.Fatalf("exit %d, stderr %s", code, stderr)
+	}
+	if len(e.caches) != 1 || e.caches[0] != "/somewhere" {
+		t.Fatalf("Open got caches %q, want the --cache value once", e.caches)
+	}
+	got := replies(t, out)
+	if len(got) != 4 {
+		t.Fatalf("%d replies, want 4:\n%s", len(got), out)
+	}
+	init, _ := got[1]["result"].(map[string]any)
+	info, _ := init["serverInfo"].(map[string]any)
+	if info["name"] != "staxdocs" || info["version"] != version.Version {
+		t.Errorf("serverInfo %v", info)
+	}
+	list, _ := got[2]["result"].(map[string]any)
+	tools, _ := list["tools"].([]any)
+	if len(tools) != 3 {
+		t.Errorf("tools/list %v, want three tools", list)
+	}
+	for _, id := range []float64{3, 4} {
+		if r, _ := got[id]["result"].(map[string]any); r == nil || r["isError"] == true {
+			t.Errorf("reply %v: %v", id, got[id])
+		}
+	}
+	evs := events(t, stderr) // find on a cold cache: the partial-index event
+	if len(evs) != 1 || evs[0]["type"] != "partial-index" {
+		t.Errorf("stderr %q, want one partial-index event as JSON Lines", stderr)
+	}
+}
+
+func TestMCPWithoutStdinExits2(t *testing.T) {
+	e := newEnv(t)
+	code, out, stderr := e.run("mcp")
+	if code != ExitFail || out != "" || stderr != `{"type":"error","message":"mcp: no stdin"}`+"\n" {
+		t.Fatalf("exit %d stdout %q stderr %q", code, out, stderr)
+	}
+}
+
+func TestMCPUsageErrorIsAPlainLine(t *testing.T) {
+	code, out, stderr := newEnv(t).run("mcp", "--lang", "de")
+	if code != ExitFail || out != "" || stderr != "error: usage: unrecognized arguments: --lang de\n" {
+		t.Fatalf("exit %d stdout %q stderr %q", code, out, stderr)
 	}
 }

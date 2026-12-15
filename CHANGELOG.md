@@ -42,6 +42,15 @@ Nothing is released yet. The entries below list what the first release contains.
   Retry-After, and redirects only to the same host name.
 - The contract (`contract/README.md`) owns the rules. Golden files in `testdata/golden/` check
   the catalogue, the page extraction and the output of `find`, `get` and `section`.
+- `staxdocs mcp [--cache DIR]` is a local MCP server on stdio (newline-delimited JSON-RPC). It
+  has three read-only tools: `find`, `get` and `section`. Each does the same as the command
+  with the same name. A result carries the JSON shape as structured content, and the same JSON
+  as `--json` prints as its first text item. A `find` with no match is a result with no hits.
+  A failure is a tool error, and the session continues. stdout carries the protocol only.
+  stderr carries JSON Lines events, with no `done` event. `index` is not a tool: run
+  `staxdocs index --all` yourself for a complete index. If the index is partial, `find` fetches
+  the best-matching pages on demand and adds a notice as a second text item. The Python
+  reference has no MCP mode.
 - Builds for macOS, Linux and Windows on amd64 and arm64. Each build is a single static binary
   (CGO off).
 - A Python reference implementation in `python/` that shares the golden files with the Go
@@ -62,4 +71,3 @@ Measured on 2026-12-15 on the live site:
 
 - Search within a page.
 - Diff.
-- MCP mode. A local stdio MCP server over the same index is planned.

@@ -12,7 +12,7 @@
   <rect x="72" y="362" width="490" height="52" rx="26" fill="none" stroke="#f2a93b" stroke-width="2"/>
   <text x="317" y="396" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial" font-weight="bold" font-size="24" fill="#f5f7fa">Unofficial · not affiliated with STACKIT</text>
   <text font-family="Helvetica Neue, Helvetica, Arial" font-size="22" fill="#8b98a8">
-    <tspan x="72" y="466">EN · DE · JSON for agents</tspan>
+    <tspan x="72" y="466">CLI and MCP (stdio) · EN · DE · JSON</tspan>
     <tspan x="72" y="496">Runs locally. Nothing is hosted.</tspan>
   </text>
   <text x="72" y="580" font-family="Menlo" font-size="22" fill="#f2a93b">brew install kevin-burns/tap/staxdocs</text>
@@ -20,17 +20,20 @@
   <!-- right: the four commands -->
   <rect x="700" y="92" width="508" height="448" rx="14" fill="#181c22" stroke="#2a313b" stroke-width="2"/>
   <g font-family="Menlo" font-size="16" xml:space="preserve">
-    <text x="728" y="146" fill="#6b7685"># rank sections across the docs</text>
-    <text x="728" y="174" fill="#f5f7fa"><tspan fill="#f2a93b">$ </tspan>staxdocs find object storage</text>
+    <text x="728" y="140" fill="#6b7685"># rank sections across the docs</text>
+    <text x="728" y="168" fill="#f5f7fa"><tspan fill="#f2a93b">$ </tspan>staxdocs find object storage</text>
 
-    <text x="728" y="240" fill="#6b7685"># a page's outline</text>
-    <text x="728" y="268" fill="#f5f7fa"><tspan fill="#f2a93b">$ </tspan>staxdocs get &lt;path|url&gt;</text>
+    <text x="728" y="208" fill="#6b7685"># a page's outline</text>
+    <text x="728" y="236" fill="#f5f7fa"><tspan fill="#f2a93b">$ </tspan>staxdocs get &lt;path|url&gt;</text>
 
-    <text x="728" y="334" fill="#6b7685"># one section with its subsections</text>
-    <text x="728" y="362" fill="#f5f7fa"><tspan fill="#f2a93b">$ </tspan>staxdocs section &lt;path&gt; &lt;anchor&gt;</text>
+    <text x="728" y="276" fill="#6b7685"># one section with its subsections</text>
+    <text x="728" y="304" fill="#f5f7fa"><tspan fill="#f2a93b">$ </tspan>staxdocs section &lt;path&gt; &lt;anchor&gt;</text>
 
-    <text x="728" y="428" fill="#6b7685"># build or refresh the local index</text>
-    <text x="728" y="456" fill="#f5f7fa"><tspan fill="#f2a93b">$ </tspan>staxdocs index --all</text>
+    <text x="728" y="344" fill="#6b7685"># build or refresh the local index</text>
+    <text x="728" y="372" fill="#f5f7fa"><tspan fill="#f2a93b">$ </tspan>staxdocs index --all</text>
+
+    <text x="728" y="412" fill="#6b7685"># serve the same lookups over MCP</text>
+    <text x="728" y="440" fill="#f5f7fa"><tspan fill="#f2a93b">$ </tspan>staxdocs mcp</text>
   </g>
-  <text x="728" y="506" font-family="Helvetica Neue, Helvetica, Arial" font-size="18" fill="#8b98a8">Add --json for stable, schema-backed output.</text>
+  <text x="728" y="508" font-family="Helvetica Neue, Helvetica, Arial" font-size="18" fill="#8b98a8">Add --json for stable, schema-backed output.</text>
 </svg>

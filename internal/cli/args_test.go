@@ -58,7 +58,16 @@ func TestParseMatchesArgparse(t *testing.T) {
 		{argv: "index x", err: "unrecognized arguments: x"},
 		{argv: "find x --version", err: "unrecognized arguments: --version"},
 		{argv: "find x -z", err: "unrecognized arguments: -z"},
-		{argv: "frob", err: "argument command: invalid choice: 'frob' (choose from 'find', 'get', 'section', 'index')"},
+		// argparse lists the four commands; mcp is Go only (contract §4.4), so Go lists five.
+		{argv: "frob", err: "argument command: invalid choice: 'frob' (choose from 'find', 'get', 'section', 'index', 'mcp')"},
+		// mcp takes --cache and nothing else.
+		{argv: "mcp", want: base("mcp")},
+		{argv: "mcp --cache /x", want: with(base("mcp"), func(a *args) { a.cache = "/x" })},
+		{argv: "mcp --c=", want: with(base("mcp"), func(a *args) { a.cache = "." })},
+		{argv: "mcp --json", err: "unrecognized arguments: --json"},
+		{argv: "mcp --lang de", err: "unrecognized arguments: --lang de"},
+		{argv: "mcp x", err: "unrecognized arguments: x"},
+		{argv: "mcp --cache", err: "argument --cache: expected one argument"},
 		{argv: "find x --l en", err: "ambiguous option: --l could match --lang, --limit"},
 		{argv: "find x --l=en", err: "ambiguous option: --l=en could match --lang, --limit"},
 		{argv: "find x --=3", err: "ambiguous option: --=3 could match --help, --json, --lang, --cache, --limit"},
@@ -114,6 +123,8 @@ func TestParseHelpAndVersion(t *testing.T) {
 		{"get -h", helpGet},
 		{"section --h", helpSection},
 		{"index --help", helpIndex},
+		{"mcp -h", helpMCP},
+		{"mcp --cache /x --help", helpMCP},
 	}
 	for _, c := range cases {
 		_, out, err := parse(strings.Fields(c.argv))

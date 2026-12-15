@@ -193,6 +193,44 @@ Defined in `staxdocs.schema.json` under `$defs`: `page`, `section`, `hit`, `find
 `search` (BM25 within one page) and `diff` (today vs the stored copy) from docs-lookup are
 deferred until the four above pass their goldens.
 
+### 4.4 MCP mode (Go only)
+
+`staxdocs mcp [--cache DIR]` is a Model Context Protocol server over stdio: newline-delimited
+JSON-RPC 2.0 on stdin and stdout. It takes no other flag. The Python reference has no MCP
+mode; this section binds the Go binary only. Server name `staxdocs`, version the binary's.
+
+| Tool | Arguments | Result | Same as |
+|---|---|---|---|
+| `find` | `query` (string, required), `lang` (`en`\|`de`, default `en`), `limit` (integer ≥ 0, default 5) | `find_result` | `find <query> --lang --limit` |
+| `get` | `page` (path or URL, required), `lang` | `outline_result` | `get <page> --lang` |
+| `section` | `page`, `section` (`#anchor` or heading, both required), `lang` | `section_result` | `section <page> <section> --lang` |
+
+- The tools are the commands of §4.3 with the same semantics, the on-demand fetch of a
+  partial index (§7.3) included. They are annotated read-only. Arguments outside the input
+  schema (an unknown key, another `lang`, a negative `limit`) are a tool error before the
+  lookup runs, with no `error` event on stderr.
+- `index` is **not** a tool: it is a crawl of the whole site, which the user starts from a
+  terminal. The `find` description and the server instructions tell the agent that a
+  complete index needs `staxdocs index --all` and to ask the user first.
+- A result has the shape's JSON as structured content, and as its first text item the same
+  JSON byte for byte as `--json` writes it on stdout (§3). Each tool's output schema is its
+  `$defs` entry of `staxdocs.schema.json`.
+- A `find` that matches nothing is a result with `hits: []`, not an error (exit 1 of §4.1).
+- A failure that is exit 2 in the CLI (page not in the catalogue, unknown section, fetch or
+  extraction failure, a store error) is a tool error (`isError: true`) whose text is the
+  message the CLI's `error` event carries. The session goes on.
+- stdout carries the protocol and nothing else. Events (§5) go to stderr as the JSON Lines
+  of `--json`: `partial-index`, `error`, `retry`, plus one `error` event per lookup that
+  failed (not for a call that was cancelled or an argument that failed validation); there is
+  no `done` event. A `partial-index` notice is also a second text item of
+  the `find` result, so that the agent sees it.
+- Tool calls run one at a time.
+- The end of stdin ends the server once every call read before it has its reply, but waits
+  at most 10 seconds: calls still unanswered then are dropped, with one `error` event that
+  gives how many. A call the client cancelled is not waited for; on protocol 2026-07-28 or
+  later it gets no reply. SIGINT or SIGTERM ends it at once. Both exit 0. A failure of
+  the transport is exit 2 with an `error` event, or 141 if stdout was closed.
+
 ## 5. Progress and events (stderr)
 
 Human mode prints one status line at a time. `--json` mode prints JSON Lines on stderr, each

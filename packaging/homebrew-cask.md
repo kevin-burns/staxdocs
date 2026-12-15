@@ -34,7 +34,7 @@ after the first snapshot run.) No `repository.token` is set, because no secret e
 GoReleaser generates the cask. Do not write it by hand. The shape is:
 
     cask "staxdocs" do
-      desc "Unofficial CLI to search and read the STACKIT product docs (EN and DE), with JSON output for agents"
+      desc "Unofficial CLI and MCP server to search and read the STACKIT product docs (EN and DE), with JSON output for agents"
       homepage "https://github.com/kevin-burns/staxdocs"
       version "X.Y.Z"
 

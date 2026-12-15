@@ -1,6 +1,7 @@
 // Command staxdocs is an unofficial lookup over the STACKIT documentation (docs.stackit.cloud).
-// Not affiliated with or endorsed by STACKIT. The behaviour lives in internal/cli and
-// internal/lookup; this file only wires the real store, fetcher and signals to them.
+// Not affiliated with or endorsed by STACKIT. The behaviour lives in internal/cli,
+// internal/mcp and internal/lookup; this file only wires the real store, fetcher, stdio
+// and signals to them.
 package main
 
 import (
@@ -25,7 +26,7 @@ func main() {
 		<-ctx.Done()
 		stop() // a second Ctrl-C kills at once
 	}()
-	code := cli.Run(ctx, os.Args[1:], os.Stdout, os.Stderr, cli.Deps{Open: open, StderrTTY: isTerminal(os.Stderr)})
+	code := cli.Run(ctx, os.Args[1:], os.Stdout, os.Stderr, cli.Deps{Open: open, StderrTTY: isTerminal(os.Stderr), Stdin: os.Stdin})
 	stop()
 	os.Exit(code)
 }

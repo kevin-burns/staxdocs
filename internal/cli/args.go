@@ -37,7 +37,7 @@ func (e *usageError) Error() string { return e.msg }
 
 func usagef(format string, a ...any) *usageError { return &usageError{fmt.Sprintf(format, a...)} }
 
-var commands = []string{"find", "get", "section", "index"}
+var commands = []string{"find", "get", "section", "index", "mcp"}
 
 // slot is one positional argument; many is argparse's nargs="+".
 type slot struct {
@@ -102,9 +102,13 @@ func (n *integer) Set(v string) error {
 func newCommand(name string, a *args) *command {
 	fs := flag.NewFlagSet("staxdocs "+name, flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
+	a.lang = "en"
+	if name == "mcp" { // Go only (contract §4.4): the protocol fixes the output and the language is per call
+		fs.StringVar(&a.cache, "cache", "", "cache directory (default: platform cache dir)")
+		return &command{fs: fs, order: []string{"help", "cache"}, help: helpMCP}
+	}
 	c := &command{fs: fs, order: []string{"help", "json", "lang", "cache"}}
 	fs.BoolVar(&a.json, "json", false, "JSON on stdout, JSON Lines events on stderr")
-	a.lang = "en"
 	fs.Var(&choice{&a.lang, []string{"en", "de"}}, "lang", "")
 	fs.StringVar(&a.cache, "cache", "", "cache directory (default: platform cache dir)")
 	switch name {
