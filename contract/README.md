@@ -32,6 +32,11 @@ in that shape with invented content. Fetched STACKIT pages are never committed.
 
 Input: the page HTML and its URL. Output: a **Page**.
 
+The HTML is parsed as a browser would (WHATWG HTML5 tree construction). Where markup is
+malformed, e.g. a `<p>` inside a `<p>`, the HTML5 tree is the truth: the outer paragraph is
+closed. The Python reference builds a simpler tree and may differ there; the Go CLI is the
+conforming implementation, and the two are compared over a full live crawl.
+
 ### 2.1 Page fields
 
 | Field | Source |
