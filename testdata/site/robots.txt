@@ -1,0 +1,9 @@
+User-agent: *
+
+Allow: /
+Disallow: /platform/cost-and-billing/labels
+Disallow: /de/platform/cost-and-billing/labels
+
+Disallow: /partials
+
+Sitemap: https://docs.stackit.cloud/sitemap-index.xml

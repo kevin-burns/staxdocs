@@ -1,0 +1,52 @@
+{
+  "url": "https://docs.stackit.cloud/products/demo/notes/how-tos/rotate-notes-keys/",
+  "lang": "en",
+  "title": "Rotate the Demo Notes key",
+  "last_updated": "2026-11-02T10:00:00.000Z",
+  "alternates": {
+    "de": "https://docs.stackit.cloud/de/products/demo/notes/how-tos/rotate-notes-keys/",
+    "en": "https://docs.stackit.cloud/products/demo/notes/how-tos/rotate-notes-keys/"
+  },
+  "sections": [
+    {
+      "anchor": "_top",
+      "heading": "Rotate the Demo Notes key",
+      "level": 1,
+      "markdown": "Demo Notes encrypts every note with a project key. This guide shows how to **rotate** that key without downtime.",
+      "links": []
+    },
+    {
+      "anchor": "prerequisites",
+      "heading": "Prerequisites",
+      "level": 2,
+      "markdown": "- You have [created a Notes project](https://docs.stackit.cloud/products/demo/notes/how-tos/create-a-notes-project/).\n- You have the `notes.admin` role.",
+      "links": [
+        "https://docs.stackit.cloud/products/demo/notes/how-tos/create-a-notes-project/"
+      ]
+    },
+    {
+      "anchor": "rotate-the-key",
+      "heading": "Rotate the key",
+      "level": 2,
+      "markdown": "Choose a tool.\n\n**Tab: CLI**\n\n1. List the current keys.\n\n   ```bash\n   demo-cli keys list --project \"$PROJECT_ID\"\n   ```\n\n2. Create a new key and make it primary.\n\n   ```bash\n   demo-cli keys create --project \"$PROJECT_ID\"\n   demo-cli keys promote --project \"$PROJECT_ID\" --key \"$NEW_KEY_ID\"\n   ```\n\n**Tab: API**\n\nSend a `POST` request to the key endpoint.\n\n```bash\ncurl -X POST \"https://notes.api.example.invalid/v1/projects/$PROJECT_ID/keys\"\n```\n\n> [!WARNING]\n> Old keys stay valid for 24 hours. Delete them only after every client uses the new key.",
+      "links": []
+    },
+    {
+      "anchor": "verify-the-rotation",
+      "heading": "Verify the rotation",
+      "level": 3,
+      "markdown": "Run `demo-cli keys list` again. The new key shows *primary*.",
+      "links": []
+    },
+    {
+      "anchor": "delete-old-keys",
+      "heading": "Delete old keys",
+      "level": 2,
+      "markdown": "Finish [Rotate the key](https://docs.stackit.cloud/products/demo/notes/how-tos/rotate-notes-keys/#rotate-the-key) first, then delete the keys you no longer need. You can’t undo a deletion.\n\n> [!NOTE]\n> The [Keys API reference](https://docs.stackit.cloud/products/demo/notes/reference/keys-api/) lists every field.",
+      "links": [
+        "https://docs.stackit.cloud/products/demo/notes/how-tos/rotate-notes-keys/#rotate-the-key",
+        "https://docs.stackit.cloud/products/demo/notes/reference/keys-api/"
+      ]
+    }
+  ]
+}

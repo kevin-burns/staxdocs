@@ -1,0 +1,35 @@
+{
+  "url": "https://docs.stackit.cloud/de/products/demo/notes/how-tos/rotate-notes-keys/",
+  "lang": "de",
+  "title": "Demo-Notes-Schlüssel rotieren",
+  "last_updated": null,
+  "alternates": {
+    "de": "https://docs.stackit.cloud/de/products/demo/notes/how-tos/rotate-notes-keys/",
+    "en": "https://docs.stackit.cloud/products/demo/notes/how-tos/rotate-notes-keys/"
+  },
+  "sections": [
+    {
+      "anchor": "_top",
+      "heading": "Demo-Notes-Schlüssel rotieren",
+      "level": 1,
+      "markdown": "",
+      "links": []
+    },
+    {
+      "anchor": "voraussetzungen",
+      "heading": "Voraussetzungen",
+      "level": 2,
+      "markdown": "- Sie haben die Rolle `notes.admin`.",
+      "links": []
+    },
+    {
+      "anchor": "schlüssel-rotieren",
+      "heading": "Schlüssel rotieren",
+      "level": 2,
+      "markdown": "Alte Schlüssel bleiben 24 Stunden gültig & können danach gelöscht werden.\n\n> [!CAUTION]\n> Eine Löschung lässt sich nicht rückgängig machen.\n>\n> Prüfen Sie vorher [die Voraussetzungen](https://docs.stackit.cloud/de/products/demo/notes/how-tos/rotate-notes-keys/#voraussetzungen).",
+      "links": [
+        "https://docs.stackit.cloud/de/products/demo/notes/how-tos/rotate-notes-keys/#voraussetzungen"
+      ]
+    }
+  ]
+}

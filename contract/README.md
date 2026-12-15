@@ -1,0 +1,150 @@
+# staxdocs contract v1
+
+This file is the single owner of every rule that the Python reference implementation and the
+Go CLI must both follow. Neither implementation's code is the authority: when they disagree
+with this file, the code is wrong. When this file is wrong, change it first, then the
+goldens in `testdata/golden/`, then both implementations.
+
+`staxdocs.schema.json` (JSON Schema 2020-12) is the machine-readable form of the JSON shapes
+below. Golden files in `testdata/golden/` are the byte-exact form.
+
+Everything here was written against the markup measured on 2026-12-15: Starlight v0.42.11 on
+Astro v7.4.14, as served at docs.stackit.cloud. Fixtures in `testdata/site/` are hand-written
+in that shape with invented content. Fetched STACKIT pages are never committed.
+
+## 1. Catalogue (sitemap → pages)
+
+1. Start at `https://docs.stackit.cloud/sitemap-index.xml`. Read every `<sitemap><loc>` and
+   then every `<url><loc>` in those sitemaps. Order is the order of appearance.
+2. **Locale** comes from the path: a path starting `/de/` (or equal to `/de/`) is `de`;
+   everything else is `en`. The two locales mirror each other: the `de` path of an `en` page
+   is `/de` + its path.
+3. **robots.txt** is honoured with RFC 9309 prefix matching for `User-agent: *`. `Disallow:
+   /platform/cost-and-billing/labels` therefore also excludes
+   `/platform/cost-and-billing/labels-overview/`. A disallowed URL is never fetched and does
+   not appear in the catalogue.
+4. A catalogue entry is `{"url", "path", "lang"}`. `path` is the URL path, always with a
+   leading and trailing `/`.
+
+## 2. Extraction (HTML page → Page)
+
+Input: the page HTML and its URL. Output: a **Page**.
+
+### 2.1 Page fields
+
+| Field | Source |
+|---|---|
+| `url` | the page URL as fetched, after redirects |
+| `lang` | `lang` attribute of `<main>` |
+| `title` | text of `h1#_top` |
+| `last_updated` | `datetime` attribute of the `<time>` in `p.last-updated`, verbatim; `null` if absent |
+| `alternates` | `{lang: url}` from `<link rel="alternate" hreflang=...>` in `<head>`, `x-default` dropped, keys sorted |
+| `sections` | see 2.2 |
+
+### 2.2 Sections
+
+- Only the descendants of `div.sl-markdown-content` are content. The sidebar, the table of
+  contents ("On this page"), the feedback widget and the previous/next links are outside it
+  and are ignored without special-casing.
+- Every `h2`–`h6` inside the content starts a new section. Its `anchor` is the heading's `id`
+  attribute, verbatim (it may contain non-ASCII letters, e.g. `schlüssel-rotieren`); its
+  `heading` is the heading's text; its `level` is the digit.
+- Content before the first heading is the **intro section**: `anchor` `_top`, `heading` the
+  page title, `level` 1. It is always present, even when its markdown is empty.
+- A section's `markdown` holds **its own content only**: from its heading to the next heading
+  of any level. The `section` command (4.3) assembles a section with its subsections; the
+  Page stores them flat.
+- A section's `links` are the absolute URLs of every `<a href>` in its own content, after
+  resolution (2.4), in order of first appearance, without duplicates. Fragment-only links to
+  the same page are included in resolved form.
+
+### 2.3 Dropped before rendering
+
+`script`, `style`, `svg`, `link`, `template`, `a.sl-anchor-link`, any element with class
+`sr-only`, any element with attribute `data-pagefind-ignore`, and inside an expressive-code
+block the `figcaption` and the `div.copy` (its `data-code` joins lines with U+007F and is not
+used).
+
+### 2.4 Markdown rendering
+
+Blocks are joined with one blank line (`\n\n`). The markdown has no leading or trailing
+whitespace and no trailing newline.
+
+| HTML | Markdown |
+|---|---|
+| `p` | inline content; runs of ASCII whitespace (space, `\t`, `\n`, `\r`, `\f`) collapsed to one space; trimmed. U+00A0 (from `&nbsp;`) is NOT whitespace and is kept: Python's `\s` matches it, Go's RE2 `\s` does not, so neither implementation may use `\s` here |
+| `strong`, `b` | `**text**` |
+| `em`, `i` | `*text*` |
+| `code` (not in `pre`) | `` `text` `` |
+| `a[href]` | `[text](absolute-url)`. Relative hrefs resolve against the page URL; `#frag` becomes page URL + `#frag` |
+| `ul > li` | `- ` + item |
+| `ol > li` | `1. `, `2. `, … numbered from 1 |
+| list item with several blocks | first block after the marker; later blocks indented by the marker width (2 for `- `, 3 for `1. `) |
+| list spacing | items joined with `\n` when every item is a single block (tight), otherwise `\n\n` (loose) |
+| `div.expressive-code` | fenced block: `` ```lang `` from `pre[data-language]` (no lang if absent or `plaintext`), then one line per `div.ec-line` (text of its `div.code`, entities decoded, a final `\n` removed), then `` ``` `` |
+| `aside.astro-aside` | GitHub alert: `> [!NOTE]`, then each line of the rendered content prefixed `> `; an empty line becomes `>` (no trailing space). Variant from class `astro-aside--warning` → `WARNING`, `--danger` → `CAUTION`, `--success` → `TIP`, no variant class → `NOTE` |
+| `starlight-tabs` | for each `[role=tabpanel]` in order: a block `**Tab: <label>**` (label = text of the `[role=tab]` whose `id` equals the panel's `aria-labelledby`), then the panel's blocks |
+| other elements | their children are rendered in place |
+
+HTML entities are decoded; typographic characters (’ “ ”) are kept as they are.
+
+Not yet specified, and so not yet in any fixture: tables, images, `details`, `blockquote`,
+nested lists. A first real crawl will show which of them occur; each gets a rule here and a
+fixture before code handles it.
+
+## 3. JSON serialisation (byte-exact)
+
+- UTF-8, non-ASCII written as-is (Python `ensure_ascii=False`).
+- `<`, `>`, `&` are NOT escaped (Go: `json.Encoder.SetEscapeHTML(false)`).
+- Two-space indent, `": "` after keys, keys in the order the schema lists them.
+- An empty list is `[]`, never `null` (Go: initialise slices).
+- Golden files end with one `\n`.
+- `--json` command output on stdout is one JSON document followed by `\n`; it uses the same
+  rules. Progress on stderr is JSON Lines: compact, one event per line.
+
+## 4. Commands and output
+
+stdout is the payload, stderr is status. No command prompts. `--json` gives the documented
+shape; without it the same fields are printed as text.
+
+### 4.1 Exit codes
+
+Same convention as docs-lookup:
+
+| Code | Meaning |
+|---|---|
+| 0 | success, with a result |
+| 1 | ran correctly, nothing matched. stdout carries what *was* searched (a no-hit is not evidence the docs say nothing) |
+| 2 | failure: usage error, network error, HTTP error, page not in the catalogue, extraction found no `sl-markdown-content` |
+| 141 | stdout closed early (SIGPIPE), e.g. piped to `head` |
+
+### 4.2 Shapes
+
+Defined in `staxdocs.schema.json` under `$defs`: `page`, `section`, `hit`, `find_result`,
+`outline_result`, `section_result`, `index_result`, `event`.
+
+### 4.3 Commands (v1)
+
+| Command | Result | Notes |
+|---|---|---|
+| `find <words...> [--lang en\|de] [--limit N]` | `find_result` | BM25 over indexed sections. If the index is partial, ranks catalogue slugs, fetches the top N pages, and reports `index.complete: false` plus a `partial-index` event naming `staxdocs index` |
+| `get <path\|url> [--lang]` | `outline_result` | the page's section list; no bodies |
+| `section <path\|url> <anchor\|heading>` | `section_result` | the section plus its subsections (up to the next heading of the same or higher level). Each subsection is introduced by a markdown heading, `#` repeated `level` times, a space and the heading text; `links` merge in order without duplicates |
+| `index [--lang en\|de\|all]` | `index_result` | builds or refreshes the local index with conditional GETs; resumable |
+
+`search` (BM25 within one page) and `diff` (today vs the stored copy) from docs-lookup are
+deferred until the four above pass their goldens.
+
+## 5. Progress and events (stderr)
+
+Human mode prints one status line at a time. `--json` mode prints JSON Lines on stderr, each
+an `event` with a `type`: `progress`, `retry`, `skipped`, `partial-index`, `error`, `done`.
+`progress` carries `lang`, `done`, `total`, `failed`, `eta_seconds`. A `done` event is always
+the last line of a successful run.
+
+## 6. Network manners
+
+- User-Agent: `staxdocs/<version> (+https://github.com/kevin-burns/staxdocs; unofficial)`.
+- At most 4 concurrent requests by default. Retries with exponential backoff on 429, 5xx and
+  connection errors, honouring `Retry-After`; 3 attempts.
+- Refresh sends `If-None-Match` / `If-Modified-Since`; a 304 keeps the stored page.

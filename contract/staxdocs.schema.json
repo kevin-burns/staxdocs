@@ -1,0 +1,184 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/kevin-burns/staxdocs/contract/staxdocs.schema.json",
+  "title": "staxdocs contract v1",
+  "description": "JSON shapes shared by the Python reference implementation and the Go CLI. Rules: contract/README.md. Key order in output follows the order of 'properties' here.",
+  "$defs": {
+    "lang": { "enum": ["en", "de"] },
+    "catalogue_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["url", "path", "lang"],
+      "properties": {
+        "url": { "type": "string" },
+        "path": { "type": "string", "pattern": "^/(.*/)?$" },
+        "lang": { "$ref": "#/$defs/lang" }
+      }
+    },
+    "catalogue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["entries"],
+      "properties": {
+        "entries": { "type": "array", "items": { "$ref": "#/$defs/catalogue_entry" } }
+      }
+    },
+    "section": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["anchor", "heading", "level", "markdown", "links"],
+      "properties": {
+        "anchor": { "type": "string", "minLength": 1 },
+        "heading": { "type": "string" },
+        "level": { "type": "integer", "minimum": 1, "maximum": 6 },
+        "markdown": { "type": "string" },
+        "links": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "page": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["url", "lang", "title", "last_updated", "alternates", "sections"],
+      "properties": {
+        "url": { "type": "string" },
+        "lang": { "$ref": "#/$defs/lang" },
+        "title": { "type": "string" },
+        "last_updated": { "type": ["string", "null"] },
+        "alternates": {
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        },
+        "sections": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/section" }
+        }
+      }
+    },
+    "index_state": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["complete", "pages", "catalogue"],
+      "properties": {
+        "complete": { "type": "boolean" },
+        "pages": { "type": "integer", "minimum": 0, "description": "pages indexed for this lang" },
+        "catalogue": { "type": "integer", "minimum": 0, "description": "pages in the catalogue for this lang" }
+      }
+    },
+    "hit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title", "url", "section", "level", "score", "retrieved", "snippet"],
+      "properties": {
+        "title": { "type": "string", "description": "page title" },
+        "url": { "type": "string", "description": "page URL with the section anchor" },
+        "section": { "type": "string", "description": "section heading" },
+        "level": { "type": "integer", "minimum": 1, "maximum": 6 },
+        "score": { "type": "number" },
+        "retrieved": { "type": "string", "format": "date" },
+        "snippet": { "type": "string" }
+      }
+    },
+    "find_result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["query", "lang", "index", "hits"],
+      "properties": {
+        "query": { "type": "string" },
+        "lang": { "$ref": "#/$defs/lang" },
+        "index": { "$ref": "#/$defs/index_state" },
+        "hits": { "type": "array", "items": { "$ref": "#/$defs/hit" } }
+      }
+    },
+    "outline_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["anchor", "heading", "level"],
+      "properties": {
+        "anchor": { "type": "string" },
+        "heading": { "type": "string" },
+        "level": { "type": "integer", "minimum": 1, "maximum": 6 }
+      }
+    },
+    "outline_result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title", "url", "lang", "last_updated", "retrieved", "alternates", "sections"],
+      "properties": {
+        "title": { "type": "string" },
+        "url": { "type": "string" },
+        "lang": { "$ref": "#/$defs/lang" },
+        "last_updated": { "type": ["string", "null"] },
+        "retrieved": { "type": "string", "format": "date" },
+        "alternates": { "type": "object", "additionalProperties": { "type": "string" } },
+        "sections": { "type": "array", "items": { "$ref": "#/$defs/outline_entry" } }
+      }
+    },
+    "section_result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title", "url", "section", "level", "retrieved", "markdown", "links"],
+      "properties": {
+        "title": { "type": "string" },
+        "url": { "type": "string", "description": "page URL with the section anchor" },
+        "section": { "type": "string" },
+        "level": { "type": "integer", "minimum": 1, "maximum": 6 },
+        "retrieved": { "type": "string", "format": "date" },
+        "markdown": { "type": "string", "description": "the section and its subsections, subsection headings rendered as markdown headings" },
+        "links": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "index_result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["langs", "catalogue", "fetched", "unchanged", "skipped", "failed", "seconds"],
+      "properties": {
+        "langs": { "type": "array", "items": { "$ref": "#/$defs/lang" } },
+        "catalogue": { "type": "integer", "minimum": 0 },
+        "fetched": { "type": "integer", "minimum": 0 },
+        "unchanged": { "type": "integer", "minimum": 0, "description": "304 Not Modified" },
+        "skipped": { "type": "integer", "minimum": 0, "description": "excluded by robots.txt" },
+        "failed": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["url", "error"],
+            "properties": { "url": { "type": "string" }, "error": { "type": "string" } }
+          }
+        },
+        "seconds": { "type": "number", "minimum": 0 }
+      }
+    },
+    "event": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": { "enum": ["progress", "retry", "skipped", "partial-index", "error", "done"] },
+        "lang": { "$ref": "#/$defs/lang" },
+        "done": { "type": "integer", "minimum": 0 },
+        "total": { "type": "integer", "minimum": 0 },
+        "failed": { "type": "integer", "minimum": 0 },
+        "eta_seconds": { "type": ["number", "null"] },
+        "url": { "type": "string" },
+        "attempt": { "type": "integer", "minimum": 1 },
+        "message": { "type": "string" },
+        "hint": { "type": "string" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "type": { "const": "progress" } } },
+          "then": { "required": ["lang", "done", "total", "failed", "eta_seconds"] }
+        },
+        {
+          "if": { "properties": { "type": { "const": "partial-index" } } },
+          "then": { "required": ["message", "hint"] }
+        },
+        {
+          "if": { "properties": { "type": { "const": "error" } } },
+          "then": { "required": ["message"] }
+        }
+      ]
+    }
+  }
+}

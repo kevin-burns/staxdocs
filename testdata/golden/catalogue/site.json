@@ -1,0 +1,34 @@
+{
+  "entries": [
+    {
+      "url": "https://docs.stackit.cloud/",
+      "path": "/",
+      "lang": "en"
+    },
+    {
+      "url": "https://docs.stackit.cloud/cookie-notice/",
+      "path": "/cookie-notice/",
+      "lang": "en"
+    },
+    {
+      "url": "https://docs.stackit.cloud/de/",
+      "path": "/de/",
+      "lang": "de"
+    },
+    {
+      "url": "https://docs.stackit.cloud/de/products/demo/notes/how-tos/rotate-notes-keys/",
+      "path": "/de/products/demo/notes/how-tos/rotate-notes-keys/",
+      "lang": "de"
+    },
+    {
+      "url": "https://docs.stackit.cloud/products/demo/notes/how-tos/rotate-notes-keys/",
+      "path": "/products/demo/notes/how-tos/rotate-notes-keys/",
+      "lang": "en"
+    },
+    {
+      "url": "https://docs.stackit.cloud/platform/cost-and-billing/label-free-reports/",
+      "path": "/platform/cost-and-billing/label-free-reports/",
+      "lang": "en"
+    }
+  ]
+}
