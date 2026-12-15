@@ -47,30 +47,29 @@ GoReleaser generates the cask. Do not write it by hand. The shape is:
       binary "staxdocs"
     end
 
-The `on_linux` block is what the earlier version of this file expected. It is not confirmed
-(see the next section). Windows archives are not part of a cask.
+The generated cask has an `on_linux` block for the Linux archives. Windows archives are not
+part of a cask.
 
 The release is a draft, so asset URLs return 404 until you publish it. A cask for a private
 or draft release cannot download. Publish the release before the cask lands in the tap.
 
-## Open question: Linux
+## Linux: tested
 
-UNVERIFIED: whether Homebrew installs a cask on Linux, and whether GoReleaser writes a
-usable `on_linux` block into a cask. This file does not answer it.
+Tested 2026-12-15 with a snapshot build (`goreleaser release --snapshot --clean
+--skip=publish`):
 
-Before launch, do one of these:
+- GoReleaser 2.16.0 writes an `on_linux` block with the amd64 and arm64 archives.
+- In the `homebrew/brew` Docker image (Homebrew 4.6.20, linux/amd64), a local tap with that
+  cask, its URL pointed at the local archive, installed with plain
+  `brew install local/test/staxdocs`. No `--cask` was needed. Homebrew linked the binary to
+  `/home/linuxbrew/.linuxbrew/bin/staxdocs`, and `staxdocs --version` ran.
+- Not tested: linux/arm64, and an install from the real release URL.
 
-1. Read the current Homebrew and GoReleaser documentation for casks on Linux.
-2. Run `goreleaser release --snapshot --clean`. Read `dist/homebrew/Casks/staxdocs.rb`. Test
-   `brew install` on a Linux machine.
+## macOS: unsigned binary
 
-If the cask does not work on Linux, use a hand-written formula for Linux, as for `tgreach`.
-That is a new decision. Do not make it before the test.
-
-Related, also UNVERIFIED: the install command in the README is
-`brew install kevin-burns/tap/staxdocs`. Homebrew may need `--cask` when it installs a cask.
-Test the exact command in step 8 below and change the README if it fails. The README
-documents Homebrew for macOS only, until the Linux test passes.
+The binary is not signed or notarised, and Homebrew quarantines cask downloads. The cask has
+a `postflight` step (`hooks.post.install` in `.goreleaser.yaml`) that removes the quarantine
+attribute from the installed binary. Not yet tested on a real install: test it in step 8.
 
 ## Steps for Kevin
 
@@ -83,16 +82,14 @@ documents Homebrew for macOS only, until the Linux test passes.
 5. Store the token as a repository secret in `kevin-burns/staxdocs`. Choose the name.
 6. Add `repository.token: "{{ .Env.<NAME> }}"` to the cask stanza. Add the same name under
    `env:` in `release.yml`. Set `skip_upload: false`.
-7. Or skip steps 4 to 6 and copy the cask by hand. Run `goreleaser release --snapshot --clean`.
-   Copy `dist/homebrew/Casks/staxdocs.rb` into `Casks/` of the tap. Commit and push.
+7. Or skip steps 4 to 6 and write the cask by hand. Do not copy a snapshot cask: a local
+   build does not have the checksums of the release archives. Start from
+   `dist/homebrew/Casks/staxdocs.rb` of a snapshot. Set `version` to `X.Y.Z`. Copy each
+   `sha256` from `checksums.txt` of the published release. Put the file in `Casks/` of the
+   tap. Commit and push.
 8. Install on a clean machine. Run `brew install kevin-burns/tap/staxdocs`. Run
-   `staxdocs --version`. If Homebrew asks for it, use `brew install --cask
-   kevin-burns/tap/staxdocs`.
+   `staxdocs --version`. On macOS, also run `staxdocs find bucket` once: macOS must not block
+   the binary.
 9. Check that `brew install kevin-burns/tap/tgreach` still works.
 
 The tap is public and the staxdocs repo is private until launch.
-
-## Unsigned macOS binaries
-
-Gatekeeper may quarantine the download. GoReleaser can add a `hooks.post.install` step that
-removes the quarantine attribute. That step is not added. Add it only if the problem appears.

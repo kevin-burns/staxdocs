@@ -41,6 +41,11 @@ checksum:
   algorithm: sha256
 
 release:
+  # Named here so the cask URLs never depend on the local git remote (a snapshot without a
+  # remote wrote github.com///releases/...).
+  github:
+    owner: kevin-burns
+    name: staxdocs
   # A tag push builds a DRAFT release, published by hand after review.
   draft: true
 
@@ -56,6 +61,14 @@ homebrew_casks:
     repository:
       owner: kevin-burns
       name: homebrew-tap
+    # The binary is not signed or notarised, and Homebrew quarantines cask downloads, so
+    # macOS would refuse to run it. Clear the quarantine flag after install.
+    hooks:
+      post:
+        install: |
+          if OS.mac?
+            system_command "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "#{staged_path}/staxdocs"]
+          end
     skip_upload: true
 
 changelog:

@@ -19,7 +19,7 @@ The docs are not hosted by this tool. Each user crawls the docs once into a loca
 
 1. Run `command -v staxdocs >/dev/null 2>&1 && staxdocs --version || echo MISSING`.
 2. If the output is `MISSING`, tell the user. Do not install software without the user's consent.
-3. On macOS, the user installs with `brew install kevin-burns/tap/staxdocs` (after the first release).
+3. On macOS or Linux, the user installs with `brew install kevin-burns/tap/staxdocs` (after the first release).
 4. On any system, the user can install with `go install github.com/kevin-burns/staxdocs@latest` (Go 1.27 or later).
 
 ## Find an answer

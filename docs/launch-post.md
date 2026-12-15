@@ -70,7 +70,7 @@ The set is small and I wrote it, so read these numbers as results on my own ques
 
 Install staxdocs after the first release. Follow these steps.
 
-1. On macOS, run `brew install kevin-burns/tap/staxdocs`. On Linux or Windows, use `go install` or an archive from the release (see below).
+1. On macOS or Linux, run `brew install kevin-burns/tap/staxdocs`. On Windows, use `go install` or an archive from the release (see below).
 2. Run `staxdocs --version`.
 3. Run `staxdocs index --all`. The command fetches English and German.
 4. Run `staxdocs find object storage`.

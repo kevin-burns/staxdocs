@@ -30,7 +30,7 @@ So Context7 answers "how do I call X", and staxdocs answers "how does X work"
 
 These commands work after the first release.
 
-With Homebrew, on macOS:
+With Homebrew, on macOS or Linux:
 
 ```
 brew install kevin-burns/tap/staxdocs
@@ -42,7 +42,7 @@ With Go 1.27 or later, on any system:
 go install github.com/kevin-burns/staxdocs@latest
 ```
 
-On Linux and Windows, use `go install` or download the archive from the
+On Windows, use `go install` or download the archive from the
 [releases page](https://github.com/kevin-burns/staxdocs/releases).
 
 Each release has builds for macOS, Linux and Windows, on amd64 and arm64. The binary is a
