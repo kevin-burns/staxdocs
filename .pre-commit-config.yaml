@@ -68,6 +68,15 @@ repos:
         language: system
         types: [python]
 
+      # The reference implementation against the shared goldens and the schema. Runs on any
+      # Python, contract or testdata change, because a golden edit can break it too.
+      - id: python-tests
+        name: python tests (reference implementation)
+        entry: uv run --project python -q pytest -q python/tests
+        language: system
+        files: ^(python/|contract/|testdata/)
+        pass_filenames: false
+
       # Checks only lines the commit ADDS. Copied from claude-skills.
       - id: no-new-suppressions
         name: no new noqa / nosec / nolint / ignore config

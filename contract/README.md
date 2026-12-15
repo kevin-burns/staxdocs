@@ -43,7 +43,9 @@ Input: the page HTML and its URL. Output: a **Page**.
 
 ### 2.2 Sections
 
-- Only the descendants of `div.sl-markdown-content` are content. The sidebar, the table of
+- Only the descendants of the `div.sl-markdown-content` **inside `<main>`** are content. Real
+  pages carry two more of them in feedback modals outside `<main>` (measured 2026-12-15); the
+  EN fixture has such a decoy. The sidebar, the table of
   contents ("On this page"), the feedback widget and the previous/next links are outside it
   and are ignored without special-casing.
 - Every `h2`–`h6` inside the content starts a new section. Its `anchor` is the heading's `id`
@@ -54,9 +56,13 @@ Input: the page HTML and its URL. Output: a **Page**.
 - A section's `markdown` holds **its own content only**: from its heading to the next heading
   of any level. The `section` command (4.3) assembles a section with its subsections; the
   Page stores them flat.
-- A section's `links` are the absolute URLs of every `<a href>` in its own content, after
-  resolution (2.4), in order of first appearance, without duplicates. Fragment-only links to
-  the same page are included in resolved form.
+- A section's `links` are the absolute URLs of every `<a href>` that is **rendered** in its
+  own content (so not the tab buttons, not the dropped anchor links), after resolution (2.4),
+  in order of first appearance, without duplicates. Fragment-only links to the same page are
+  included in resolved form.
+- A heading anywhere other than a direct child of the content (bare, or inside a direct-child
+  `div.sl-heading-wrapper`) is an extraction error (exit 2) until this contract gives it a
+  rule. Fail loudly rather than guess where the section starts.
 
 ### 2.3 Dropped before rendering
 
@@ -81,7 +87,7 @@ whitespace and no trailing newline.
 | `ol > li` | `1. `, `2. `, … numbered from 1 |
 | list item with several blocks | first block after the marker; later blocks indented by the marker width (2 for `- `, 3 for `1. `) |
 | list spacing | items joined with `\n` when every item is a single block (tight), otherwise `\n\n` (loose) |
-| `div.expressive-code` | fenced block: `` ```lang `` from `pre[data-language]` (no lang if absent or `plaintext`), then one line per `div.ec-line` (text of its `div.code`, entities decoded, a final `\n` removed), then `` ``` `` |
+| `div.expressive-code` | fenced block: `` ```lang `` from `pre[data-language]` (no lang if absent or `plaintext`), then one line per `div.ec-line` (text of its `div.code`, entities decoded, a final `\n` removed), then `` ``` ``. Indentation comes as `span.indent` text and is kept; a blank line is a `div.code` holding only `\n`. Inside a list item the fence and its lines are indented like any later block |
 | `aside.astro-aside` | GitHub alert: `> [!NOTE]`, then each line of the rendered content prefixed `> `; an empty line becomes `>` (no trailing space). Variant from class `astro-aside--warning` → `WARNING`, `--danger` → `CAUTION`, `--success` → `TIP`, no variant class → `NOTE` |
 | `starlight-tabs` | for each `[role=tabpanel]` in order: a block `**Tab: <label>**` (label = text of the `[role=tab]` whose `id` equals the panel's `aria-labelledby`), then the panel's blocks |
 | other elements | their children are rendered in place |
