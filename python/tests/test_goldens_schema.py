@@ -16,7 +16,10 @@ def test_schema_is_valid():
 
 @pytest.mark.parametrize("path", sorted(GOLDEN.glob("*/*.json")), ids=lambda p: f"{p.parent.name}/{p.name}")
 def test_golden_matches_schema(path):
-    kind = KIND[path.parent.name] or {"get": "outline_result", "section": "section_result"}[path.name.split("-")[0]]
+    kind = (
+        KIND[path.parent.name]
+        or {"get": "outline_result", "section": "section_result", "find": "find_result"}[path.name.split("-")[0]]
+    )
     schema = {**SCHEMA, "$ref": f"#/$defs/{kind}"}
     jsonschema.validate(json.loads(path.read_text(encoding="utf-8")), schema)
 

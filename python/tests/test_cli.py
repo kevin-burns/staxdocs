@@ -63,3 +63,20 @@ def test_index_with_only_missing_pages_exits_0_and_lists_them(capsys, library):
     result = json.loads(out)
     assert code == 0
     assert result["failed"] == [] and len(result["missing"]) == 4  # /, /cookie-notice/, /de/, label-free-reports
+
+
+def test_find_cold_cache_json_matches_golden(capsys, library):
+    # Partial index: slug ranking picks the pages to fetch (contract §7.3), then BM25 (§7.2).
+    code, out, _ = run(capsys, library, "find", "create", "a", "notebook", "--limit", "3", "--json")
+    assert code == 0
+    assert out.encode() == golden_bytes("cli", "find-en-create-a-notebook.json")
+
+
+def test_find_german_after_full_index_matches_golden(capsys, library):
+    # German stemming (Sicherung), nbsp kept in the snippet, the 240-character snippet cut.
+    run(capsys, library, "index", "--all", "--json")
+    code, out, _ = run(
+        capsys, library, "find", "Sicherung", "Schlüssel", "rotieren", "--lang", "de", "--limit", "2", "--json"
+    )
+    assert code == 0
+    assert out.encode() == golden_bytes("cli", "find-de-schluessel-rotieren.json")

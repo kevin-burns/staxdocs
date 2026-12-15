@@ -1,0 +1,29 @@
+{
+  "query": "Sicherung Schlüssel rotieren",
+  "lang": "de",
+  "index": {
+    "complete": true,
+    "pages": 1,
+    "catalogue": 2
+  },
+  "hits": [
+    {
+      "title": "Demo-Notes-Schlüssel rotieren",
+      "url": "https://docs.stackit.cloud/de/products/demo/notes/how-tos/rotate-notes-keys/#schlüssel-rotieren",
+      "section": "Schlüssel rotieren",
+      "level": 2,
+      "score": 2.0704,
+      "retrieved": "2026-12-15",
+      "snippet": "Alte Schlüssel bleiben 24 Stunden gültig & können danach gelöscht werden. > [!CAUTION] > Eine Löschung lässt sich nicht rückgängig machen. > > Prüfen Sie vorher [die …"
+    },
+    {
+      "title": "Demo-Notes-Schlüssel rotieren",
+      "url": "https://docs.stackit.cloud/de/products/demo/notes/how-tos/rotate-notes-keys/#voraussetzungen",
+      "section": "Voraussetzungen",
+      "level": 2,
+      "score": 0.2877,
+      "retrieved": "2026-12-15",
+      "snippet": "- Sie haben die Rolle `notes.admin`."
+    }
+  ]
+}

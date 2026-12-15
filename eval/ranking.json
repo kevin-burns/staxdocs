@@ -1,0 +1,332 @@
+{
+  "description": "Ranking eval: agent-style queries with the page(s) that answer them, chosen from live titles on 2026-12-15. Scored at page level (any section of an expected page counts). DE paths are given without the /de prefix; the harness adds it.",
+  "queries": [
+    {
+      "lang": "en",
+      "query": "postgres backup",
+      "expect": [
+        "/products/databases/postgresql-flex/how-tos/backup-and-clone-postgresql-flex/"
+      ]
+    },
+    {
+      "lang": "en",
+      "query": "connect to a postgresql flex instance",
+      "expect": [
+        "/products/databases/postgresql-flex/how-tos/connect-to-postgresql-flex/",
+        "/products/databases/postgresql-flex/getting-started/create-your-first-instance-of-postgresql-flex-and-connect-to-it/"
+      ]
+    },
+    {
+      "lang": "en",
+      "query": "enable postgres extensions",
+      "expect": [
+        "/products/databases/postgresql-flex/how-tos/enable-and-manage-extensions/"
+      ]
+    },
+    {
+      "lang": "en",
+      "query": "mongodb backup and restore",
+      "expect": [
+        "/products/databases/mongodb-flex/how-tos/backup-restore-and-clone/"
+      ]
+    },
+    {
+      "lang": "en",
+      "query": "kubernetes cluster version upgrade",
+      "expect": [
+        "/products/runtime/kubernetes-engine/basics/operations/version-updates/"
+      ]
+    },
+    {
+      "lang": "en",
+      "query": "download kubeconfig",
+      "expect": [
+        "/products/runtime/kubernetes-engine/how-tos/kubeconfig-download/"
+      ]
+    },
+    {
+      "lang": "en",
+      "query": "rotate kubernetes cluster credentials",
+      "expect": [
+        "/products/runtime/kubernetes-engine/how-tos/rotate-ske-credentials/"
+      ]
+    },
+    {
+      "lang": "en",
+      "query": "use gpus in kubernetes",
+      "expect": [
+        "/products/runtime/kubernetes-engine/how-tos/use-nvidia-gpus/"
+      ]
+    },
+    {
+      "lang": "en",
+      "query": "velero cluster backup",
+      "expect": [
+        "/products/runtime/kubernetes-engine/how-tos/backup-your-cluster-with-velero/"
+      ]
+    },
+    {
+      "lang": "en",
+      "query": "s3 presigned url",
+      "expect": [
+        "/products/storage/object-storage/how-tos/create-presigned-url/"
+      ]
+    },
+    {
+      "lang": "en",
+      "query": "object storage bucket versioning",
+      "expect": [
+        "/products/storage/object-storage/how-tos/manage-bucket-versioning/"
+      ]
+    },
+    {
+      "lang": "en",
+      "query": "create access keys for object storage",
+      "expect": [
+        "/products/storage/object-storage/how-tos/create-and-delete-object-storage-credentials/"
+      ]
+    },
+    {
+      "lang": "en",
+      "query": "bucket lifecycle rule to expire objects",
+      "expect": [
+        "/products/storage/object-storage/how-tos/manage-s3-lifecycle-configuration/"
+      ]
+    },
+    {
+      "lang": "en",
+      "query": "cors for a bucket",
+      "expect": [
+        "/products/storage/object-storage/how-tos/cross-origin-resource-sharing-_cors_/"
+      ]
+    },
+    {
+      "lang": "en",
+      "query": "create a dns zone",
+      "expect": [
+        "/products/network/core-networking/dns/how-tos/manage-dns-zones/",
+        "/products/network/core-networking/dns/getting-started/getting-started-with-dns/"
+      ]
+    },
+    {
+      "lang": "en",
+      "query": "add a txt record",
+      "expect": [
+        "/products/network/core-networking/dns/how-tos/add-custom-and-long-txt-record/",
+        "/products/network/core-networking/dns/how-tos/manage-dns-records/"
+      ]
+    },
+    {
+      "lang": "en",
+      "query": "cert-manager dns01 challenge",
+      "expect": [
+        "/products/network/core-networking/dns/tutorials/use-stackit-dns-for-dns01-to-act-as-a-dns01-acme-issuer-with-cert-manager/"
+      ]
+    },
+    {
+      "lang": "en",
+      "query": "security group rule to allow ssh",
+      "expect": [
+        "/products/network/core-networking/security-groups/how-tos/create-and-manage-security-groups-and-rules/",
+        "/products/network/core-networking/security-groups/how-tos/minimal-security-groups/"
+      ]
+    },
+    {
+      "lang": "en",
+      "query": "service account key json",
+      "expect": [
+        "/platform/access-and-identity/service-accounts/how-tos/manage-service-account-keys/"
+      ]
+    },
+    {
+      "lang": "en",
+      "query": "assign a role to a service account",
+      "expect": [
+        "/platform/access-and-identity/roles-permissions/assign-roles-to-account/"
+      ]
+    },
+    {
+      "lang": "en",
+      "query": "custom role with my own permissions",
+      "expect": [
+        "/platform/access-and-identity/roles-permissions/custom-roles/"
+      ]
+    },
+    {
+      "lang": "en",
+      "query": "set up multi-factor authentication",
+      "expect": [
+        "/platform/access-and-identity/user-accounts/how-tos/enroll-mfa/"
+      ]
+    },
+    {
+      "lang": "en",
+      "query": "saml single sign-on federation",
+      "expect": [
+        "/platform/access-and-identity/stackit-idp/how-tos/saml-2_0-federation-guide/"
+      ]
+    },
+    {
+      "lang": "en",
+      "query": "entra id federation",
+      "expect": [
+        "/platform/access-and-identity/stackit-idp/how-tos/microsoft-entra-id-federation-guide/"
+      ]
+    },
+    {
+      "lang": "en",
+      "query": "download my invoices",
+      "expect": [
+        "/platform/cost-and-billing/retrieve-stackit-invoices/"
+      ]
+    },
+    {
+      "lang": "en",
+      "query": "export focus cost report",
+      "expect": [
+        "/platform/cost-and-billing/focus/create-focus-export-schedule/"
+      ]
+    },
+    {
+      "lang": "en",
+      "query": "change payment method to credit card",
+      "expect": [
+        "/platform/cost-and-billing/payment-methods/change-payment-method/"
+      ]
+    },
+    {
+      "lang": "en",
+      "query": "alert receivers for observability",
+      "expect": [
+        "/products/logging-and-monitoring/observability/how-tos/manage-alert-receivers/"
+      ]
+    },
+    {
+      "lang": "en",
+      "query": "push logs to observability",
+      "expect": [
+        "/products/logging-and-monitoring/observability/how-tos/push-logs/"
+      ]
+    },
+    {
+      "lang": "en",
+      "query": "secrets manager approle",
+      "expect": [
+        "/products/security/secrets-manager/how-tos/configure-and-use-approles/"
+      ]
+    },
+    {
+      "lang": "en",
+      "query": "terraform create a server",
+      "expect": [
+        "/products/compute-engine/server/how-tos/create-vm-terraform-provider/"
+      ]
+    },
+    {
+      "lang": "en",
+      "query": "upload an ssh key for a linux server",
+      "expect": [
+        "/products/compute-engine/server/how-tos/linux/generate-upload-ssh-keys/",
+        "/platform/access-and-identity/user-accounts/how-tos/manage-user-account-keys/"
+      ]
+    },
+    {
+      "lang": "en",
+      "query": "upgrade opensearch plan",
+      "expect": [
+        "/products/databases/opensearch/how-tos/upgrade-an-opensearch-plan/"
+      ]
+    },
+    {
+      "lang": "en",
+      "query": "migrate from redis",
+      "expect": [
+        "/products/databases/key-value-store/tutorials/migrate-data-to-a-new-instance/"
+      ]
+    },
+    {
+      "lang": "en",
+      "query": "server backups with terraform",
+      "expect": [
+        "/products/compute-engine/server-backup-management/how-tos/terraform-server-backup/"
+      ]
+    },
+    {
+      "lang": "de",
+      "query": "Postgres Sicherung",
+      "expect": [
+        "/products/databases/postgresql-flex/how-tos/backup-and-clone-postgresql-flex/"
+      ]
+    },
+    {
+      "lang": "de",
+      "query": "Bucket Versionierung",
+      "expect": [
+        "/products/storage/object-storage/how-tos/manage-bucket-versioning/"
+      ]
+    },
+    {
+      "lang": "de",
+      "query": "Anmeldeinformationen für Object Storage erstellen",
+      "expect": [
+        "/products/storage/object-storage/how-tos/create-and-delete-object-storage-credentials/"
+      ]
+    },
+    {
+      "lang": "de",
+      "query": "Zugangsschlüssel Object Storage",
+      "expect": [
+        "/products/storage/object-storage/how-tos/create-and-delete-object-storage-credentials/"
+      ]
+    },
+    {
+      "lang": "de",
+      "query": "vorsignierte URL",
+      "expect": [
+        "/products/storage/object-storage/how-tos/create-presigned-url/"
+      ]
+    },
+    {
+      "lang": "de",
+      "query": "Verschlüsselung im Bucket",
+      "expect": [
+        "/products/storage/object-storage/how-tos/manage-encryption/"
+      ]
+    },
+    {
+      "lang": "de",
+      "query": "Benutzer in PostgreSQL anlegen",
+      "expect": [
+        "/products/databases/postgresql-flex/how-tos/create-and-manage-users-for-postgresql-flex/"
+      ]
+    },
+    {
+      "lang": "de",
+      "query": "Erweiterungen PostgreSQL",
+      "expect": [
+        "/products/databases/postgresql-flex/how-tos/enable-and-manage-extensions/"
+      ]
+    },
+    {
+      "lang": "de",
+      "query": "Rechnungen herunterladen",
+      "expect": [
+        "/platform/cost-and-billing/retrieve-stackit-invoices/"
+      ]
+    },
+    {
+      "lang": "de",
+      "query": "Zahlungsmethode ändern",
+      "expect": [
+        "/platform/cost-and-billing/payment-methods/change-payment-method/"
+      ]
+    },
+    {
+      "lang": "de",
+      "query": "Mehr-Faktor-Authentifizierung einrichten",
+      "expect": [
+        "/platform/access-and-identity/user-accounts/how-tos/enroll-mfa/"
+      ]
+    }
+  ]
+}

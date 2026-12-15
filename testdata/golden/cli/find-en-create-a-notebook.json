@@ -1,0 +1,38 @@
+{
+  "query": "create a notebook",
+  "lang": "en",
+  "index": {
+    "complete": false,
+    "pages": 1,
+    "catalogue": 7
+  },
+  "hits": [
+    {
+      "title": "Manage notebooks",
+      "url": "https://docs.stackit.cloud/products/demo/notes/how-tos/manage-notebooks/#name-the-notebook",
+      "section": "Name the notebook",
+      "level": 3,
+      "score": 2.005,
+      "retrieved": "2026-12-15",
+      "snippet": "**Tab: Portal** 1. Enter a name. 2. Click **Create**."
+    },
+    {
+      "title": "Manage notebooks",
+      "url": "https://docs.stackit.cloud/products/demo/notes/how-tos/manage-notebooks/#delete-a-notebook",
+      "section": "Delete a notebook",
+      "level": 2,
+      "score": 0.5859,
+      "retrieved": "2026-12-15",
+      "snippet": "**Tab: Portal** Select the notebook and click **Delete**."
+    },
+    {
+      "title": "Manage notebooks",
+      "url": "https://docs.stackit.cloud/products/demo/notes/how-tos/manage-notebooks/",
+      "section": "Manage notebooks",
+      "level": 1,
+      "score": 0.5701,
+      "retrieved": "2026-12-15",
+      "snippet": "Notebooks group your notes. [Notebooks API Every field, every endpoint.](https://docs.stackit.cloud/products/demo/notes/reference/notebooks-api/) **Tab: Portal** Open the Demo Notes page."
+    }
+  ]
+}

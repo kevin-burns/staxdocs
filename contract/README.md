@@ -193,3 +193,60 @@ the last line of a successful run.
 - At most 4 concurrent requests by default. Retries with exponential backoff on 429, 5xx and
   connection errors, honouring `Retry-After`; 3 attempts.
 - Refresh sends `If-None-Match` / `If-Modified-Since`; a 304 keeps the stored page.
+
+## 7. Ranking (`find`)
+
+Measured with `python/eval_ranking.py` over `eval/ranking.json` (35 EN, 11 DE agent-style
+queries with the page that answers each) on the 2026-12-15 crawl. Scored at page level:
+
+| Variant | EN hit@1 | EN hit@3 | EN MRR@5 | DE hit@1 | DE hit@3 | DE MRR@5 |
+|---|---|---|---|---|---|---|
+| no path field, no German stem | 0.80 | 0.91 | 0.85 | 0.55 | 0.73 | 0.66 |
+| + German stem | 0.80 | 0.91 | 0.85 | 0.64 | 0.73 | 0.73 |
+| **+ EN path field, weight 1.0 (v1)** | **0.91** | **0.94** | **0.92** | **0.64** | **0.73** | **0.73** |
+
+Measured and rejected: prefix matching of query terms (EN hit@1 0.57), prefix matching only
+for terms found nowhere (no change), dropping link targets from the text (EN hit@1 0.74),
+heading counted once (0.71), title weight 1.0 (no change), path field for DE (DE hit@1
+0.45: slugs are English under `/de/` too). One EN query is 0.03, one DE query 0.09: the set
+is small and was written by the author, so treat a one-query difference as noise.
+
+### 7.1 Tokens
+
+- Lowercase, then take every maximal run of `[0-9a-zà-öø-ÿſß]` (an explicit class: `\w`
+  differs between Python and Go and matches `_`).
+- Drop the language's stopwords (`contract/stopwords.json`).
+- Stem by stripping the first matching suffix, keeping a stem of at least 3 (EN) or 4 (DE)
+  characters. EN: `ations ation ings ing als al ed es s e`. DE: `ungen ung en er es e n s`.
+- The query is tokenised the same way, in the language of `--lang`.
+
+### 7.2 Fields and score
+
+For the pages of the requested URL locale (§1), every section with non-empty markdown is a
+document. Its score is
+
+    BM25(section) + 0.5 x BM25(page title) + w_path x BM25(URL path)
+
+- section document = heading tokens twice, then markdown tokens (link targets included).
+- title document = the page title's tokens; path document = the tokens of the URL path with
+  `-`, `/`, `_` read as spaces (and `/de` removed). Both are scored over the set of pages,
+  then added to each section of the page.
+- `w_path` is 1.0 for `en` and 0 for `de`.
+- BM25 with k1 = 1.5, b = 0.75, `idf = ln(1 + (N - df + 0.5) / (df + 0.5))`; each query term
+  counts once however often it occurs in the query; terms are summed in sorted order.
+- Hits are sections with a score > 0, ordered by score descending, then page URL, then
+  anchor, ascending. `score` in the output is rounded to 4 decimal places.
+- `snippet`: the section's markdown with ASCII whitespace runs collapsed; if longer than 240
+  characters, cut at the last space within the first 240 and followed by ` …`.
+
+### 7.3 Partial index
+
+While the index is partial (§4.3), the pages to fetch on demand are the catalogue entries
+not yet stored, ranked by how many query tokens their path tokens (§7.2) contain, then by
+fewer path tokens, then by path. The top 5 with at least one match are fetched.
+
+### 7.4 Goldens
+
+`testdata/golden/cli/find-*.json` pin §7 byte for byte, the Go port included. Unlike the
+extraction goldens, their scores were produced by the Python reference, not by hand; their
+ordering, fields and snippets were checked by hand against these rules.
