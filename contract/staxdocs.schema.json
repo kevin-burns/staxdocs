@@ -18,9 +18,14 @@
     "catalogue": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["entries"],
+      "required": ["entries", "excluded"],
       "properties": {
-        "entries": { "type": "array", "items": { "$ref": "#/$defs/catalogue_entry" } }
+        "entries": { "type": "array", "items": { "$ref": "#/$defs/catalogue_entry" } },
+        "excluded": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "paths excluded by robots.txt, in sitemap order"
+        }
       }
     },
     "section": {

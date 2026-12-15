@@ -25,6 +25,8 @@ in that shape with invented content. Fetched STACKIT pages are never committed.
    not appear in the catalogue.
 4. A catalogue entry is `{"url", "path", "lang"}`. `path` is the URL path, always with a
    leading and trailing `/`.
+5. The catalogue also lists the `excluded` paths (robots.txt), in sitemap order, so a missing
+   page can be explained and `index` can report `skipped`.
 
 ## 2. Extraction (HTML page → Page)
 

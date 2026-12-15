@@ -22,9 +22,31 @@ _ASCII_WS = " \t\n\r\f"
 _VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
 _DROPPED_TAGS = {"script", "style", "svg", "link", "template"}
 _INLINE = {
-    "a", "strong", "b", "em", "i", "code", "span", "time", "kbd", "abbr", "sup", "sub",
-    "small", "mark", "s", "del", "ins", "u", "q", "cite", "dfn", "var", "samp", "br",
-}  # fmt: skip
+    "a",
+    "strong",
+    "b",
+    "em",
+    "i",
+    "code",
+    "span",
+    "time",
+    "kbd",
+    "abbr",
+    "sup",
+    "sub",
+    "small",
+    "mark",
+    "s",
+    "del",
+    "ins",
+    "u",
+    "q",
+    "cite",
+    "dfn",
+    "var",
+    "samp",
+    "br",
+}
 _HEADINGS = {"h2": 2, "h3": 3, "h4": 4, "h5": 5, "h6": 6}
 _ALERTS = {"astro-aside--warning": "WARNING", "astro-aside--danger": "CAUTION", "astro-aside--success": "TIP"}
 

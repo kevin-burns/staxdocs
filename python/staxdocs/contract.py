@@ -23,6 +23,7 @@ class CatalogueEntry:
 @dataclasses.dataclass(frozen=True)
 class Catalogue:
     entries: list[CatalogueEntry]
+    excluded: list[str]  # paths robots.txt rules out, in sitemap order
 
 
 @dataclasses.dataclass(frozen=True)

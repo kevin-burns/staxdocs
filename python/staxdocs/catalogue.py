@@ -24,13 +24,15 @@ Fetch = Callable[[str], bytes]
 
 def load(fetch: Fetch) -> Catalogue:
     robots = Robots.parse(fetch(ROBOTS).decode("utf-8"))
-    entries = []
+    entries, excluded = [], []
     for sitemap in _locs(fetch(SITEMAP_INDEX), "sitemap"):
         for url in _locs(fetch(sitemap), "url"):
             path = urllib.parse.urlsplit(url).path or "/"
             if robots.allowed(path):
                 entries.append(CatalogueEntry(url=url, path=path, lang=lang_of(path)))
-    return Catalogue(entries=entries)
+            else:
+                excluded.append(path)
+    return Catalogue(entries=entries, excluded=excluded)
 
 
 def lang_of(path: str) -> Lang:

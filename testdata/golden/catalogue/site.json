@@ -30,5 +30,10 @@
       "path": "/platform/cost-and-billing/label-free-reports/",
       "lang": "en"
     }
+  ],
+  "excluded": [
+    "/de/platform/cost-and-billing/labels/",
+    "/platform/cost-and-billing/labels/",
+    "/platform/cost-and-billing/labels-overview/"
   ]
 }

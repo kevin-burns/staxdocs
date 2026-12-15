@@ -1,0 +1,58 @@
+import json
+
+from conftest import golden_bytes
+from staxdocs.cli import main
+
+EN_PATH = "/products/demo/notes/how-tos/rotate-notes-keys/"
+
+
+def run(capsys, library, *argv):
+    code = main(list(argv), library=library)
+    out, err = capsys.readouterr()
+    return code, out, err
+
+
+def test_get_json_matches_golden(capsys, library):
+    code, out, _ = run(capsys, library, "get", EN_PATH, "--json")
+    assert code == 0
+    assert out.encode() == golden_bytes("cli", "get-en-rotate-notes-keys.json")
+
+
+def test_section_json_matches_golden(capsys, library):
+    code, out, _ = run(capsys, library, "section", EN_PATH, "#rotate-the-key", "--json")
+    assert code == 0
+    assert out.encode() == golden_bytes("cli", "section-en-rotate-the-key.json")
+
+
+def test_find_no_match_exits_1_and_still_prints_what_was_searched(capsys, library):
+    code, out, _ = run(capsys, library, "find", "kubernetes", "--json")
+    assert code == 1
+    result = json.loads(out)
+    assert result["hits"] == [] and result["query"] == "kubernetes"
+
+
+def test_failure_exits_2_with_json_error_on_stderr_and_empty_stdout(capsys, library):
+    code, out, err = run(capsys, library, "get", "/no/such/page/", "--json")
+    assert code == 2 and out == ""
+    events = [json.loads(line) for line in err.splitlines()]
+    assert events[-1]["type"] == "error" and "not in the catalogue" in events[-1]["message"]
+
+
+def test_usage_error_exits_2_without_argparse_printing(capsys, library):
+    code, out, err = run(capsys, library, "find", "--json")
+    assert code == 2 and out == ""
+    assert json.loads(err.splitlines()[-1])["type"] == "error"
+
+
+def test_successful_json_run_ends_with_done_event(capsys, library):
+    library.emit = lambda e: None  # the CLI's own emitter is what we test here
+    code, _, err = run(capsys, library, "find", "rotate", "--json")
+    assert code == 0
+    assert json.loads(err.splitlines()[-1]) == {"type": "done"}
+
+
+def test_text_section_carries_citation_fields(capsys, library):
+    code, out, _ = run(capsys, library, "section", EN_PATH, "prerequisites")
+    assert code == 0
+    assert out.startswith("title: Rotate the Demo Notes key\nurl: https://docs.stackit.cloud")
+    assert "link: https://docs.stackit.cloud/products/demo/notes/how-tos/create-a-notes-project/" in out
