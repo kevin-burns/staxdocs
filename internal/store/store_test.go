@@ -451,21 +451,26 @@ func TestDefaultRoot(t *testing.T) {
 		t.Errorf("STAXDOCS_CACHE: %q %v", got, err)
 	}
 
+	// Expected paths are built with filepath.Join: Windows uses `\\` and reads the home
+	// directory from USERPROFILE, not HOME (seen on the first windows-latest CI run).
+	home := filepath.Join(string(filepath.Separator), "home", "u")
+	xdg := filepath.Join(string(filepath.Separator), "xdg")
 	t.Setenv("STAXDOCS_CACHE", "")
-	t.Setenv("HOME", "/home/u")
-	t.Setenv("XDG_CACHE_HOME", "/xdg")
-	want := "/xdg/staxdocs"
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	t.Setenv("XDG_CACHE_HOME", xdg)
+	want := filepath.Join(xdg, "staxdocs")
 	if runtime.GOOS == "darwin" {
-		want = "/home/u/Library/Caches/staxdocs" // macOS ignores XDG, as the Python does
+		want = filepath.Join(home, "Library", "Caches", "staxdocs") // macOS ignores XDG, as the Python does
 	}
 	if got, err := DefaultRoot(); err != nil || got != want {
 		t.Errorf("with XDG: %q %v; want %q", got, err, want)
 	}
 
 	t.Setenv("XDG_CACHE_HOME", "")
-	want = "/home/u/.cache/staxdocs"
+	want = filepath.Join(home, ".cache", "staxdocs")
 	if runtime.GOOS == "darwin" {
-		want = "/home/u/Library/Caches/staxdocs"
+		want = filepath.Join(home, "Library", "Caches", "staxdocs")
 	}
 	if got, err := DefaultRoot(); err != nil || got != want {
 		t.Errorf("without XDG: %q %v; want %q", got, err, want)
