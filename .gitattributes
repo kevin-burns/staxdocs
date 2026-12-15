@@ -1,0 +1,7 @@
+# Byte-exact goldens and fixtures: a Windows checkout with core.autocrlf would turn LF into
+# CRLF and fail every golden test (seen on the first windows-latest CI run). Keep LF everywhere.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.gif binary
+*.gob binary
