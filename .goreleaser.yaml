@@ -1,0 +1,83 @@
+version: 2
+project_name: staxdocs
+
+# GoReleaser pipeline for staxdocs, shape copied from c7search and li-assist.
+# Fires on a vX.Y.Z tag push through .github/workflows/release.yml.
+
+before:
+  hooks:
+    - go mod tidy
+    - go test ./...
+
+builds:
+  - id: staxdocs
+    main: .
+    binary: staxdocs
+    env:
+      - CGO_ENABLED=0
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w
+      - -X github.com/kevin-burns/staxdocs/internal/version.Version={{.Version}}
+    goos: [darwin, linux, windows]
+    goarch: [amd64, arm64]
+
+archives:
+  - id: staxdocs
+    formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files:
+      # Globs that match nothing are skipped, so these ship once the files exist.
+      - README*
+      - LICENSE*
+      - CHANGELOG*
+
+checksum:
+  name_template: "checksums.txt"
+  algorithm: sha256
+
+release:
+  # As li-assist: a tag push builds a DRAFT release, published by hand after review.
+  draft: true
+
+# Generates Casks/staxdocs.rb for the tap. c7search and li-assist have no cask stanza yet
+# (li-assist says "deferred until the tap repo exists"), so there is no token variable to
+# copy. skip_upload keeps the cask in dist/ only. To publish it, see packaging/homebrew-cask.md.
+homebrew_casks:
+  - name: staxdocs
+    directory: Casks
+    homepage: https://github.com/kevin-burns/staxdocs
+    description: "Unofficial command-line search and reader for docs.stackit.cloud (EN and DE)"
+    binaries:
+      - staxdocs
+    repository:
+      owner: kevin-burns
+      name: homebrew-tap
+    skip_upload: true
+
+changelog:
+  sort: asc
+  use: github
+  groups:
+    - title: Features
+      regexp: '^.*?feat(\(.+\))??!?:.+$'
+      order: 0
+    - title: Bug fixes
+      regexp: '^.*?fix(\(.+\))??!?:.+$'
+      order: 1
+    - title: Documentation
+      regexp: '^.*?docs(\(.+\))??!?:.+$'
+      order: 2
+    - title: Other
+      order: 999
+  filters:
+    exclude:
+      - '^Merge '
+      - '^ci[:(]'
+      - '^deps[:(]'
+      - '^test:'
+      - '^chore:'
