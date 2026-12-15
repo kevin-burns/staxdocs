@@ -1,0 +1,12 @@
+# golangci-lint v2 for staxdocs. Linter set as c7search (gosec, errcheck, govet,
+# staticcheck), but with NO exclusions: c7search excludes gosec G304/G404 and errcheck/gosec
+# in tests, and this repo does not suppress findings (RESUME.md, 2026-12-15). File access
+# goes through os.Root instead, which also keeps every path inside its directory.
+version: "2"
+
+linters:
+  enable:
+    - gosec
+    - errcheck
+    - govet
+    - staticcheck

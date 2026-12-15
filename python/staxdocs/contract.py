@@ -47,7 +47,9 @@ class Page:
 
 def dumps(obj: object) -> str:
     """Contract §3: UTF-8 as-is, no HTML escaping, two-space indent, one trailing newline."""
-    return json.dumps(_plain(obj), ensure_ascii=False, indent=2) + "\n"
+    text = json.dumps(_plain(obj), ensure_ascii=False, indent=2)
+    # Go's encoder always escapes these two; they only occur inside strings, so this is safe.
+    return text.replace("\u2028", "\\u2028").replace("\u2029", "\\u2029") + "\n"
 
 
 def _plain(obj: object) -> object:

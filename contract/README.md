@@ -102,7 +102,7 @@ whitespace and no trailing newline.
 | `strong`, `b` | `**text**` |
 | `em`, `i` | `*text*` |
 | `code` (not in `pre`) | `` `text` `` |
-| `a[href]` | `[text](absolute-url)`, text collapsed and trimmed. Relative hrefs resolve against the page URL; `#frag` becomes page URL + `#frag`. Block elements inside a link (Starlight link cards) are joined with spaces |
+| `a[href]` | `[text](absolute-url)`, text collapsed and trimmed. Relative hrefs resolve against the page URL by RFC 3986 §5.2 (dot segments removed); `#frag` becomes page URL + `#frag`. No percent-encoding is added or removed: `#schlüssel-rotieren` stays as written (Go's `url.URL.String()` would encode it, so Go resolves by hand). Block elements inside a link (Starlight link cards) are joined with spaces |
 | `ul > li` | `- ` + item. Layout lists `ul.release-note-list`, `ul.release-note-group-list`, `ul.faq-group-list` render their items' blocks with no marker |
 | `ol > li` | `1. `, `2. `, … numbered from the `start` attribute, default 1 |
 | list item with several blocks | first block after the marker; later blocks indented by the marker width (2 for `- `, 3 for `1. `) |
@@ -146,6 +146,8 @@ fixture before code handles it.
 
 - UTF-8, non-ASCII written as-is (Python `ensure_ascii=False`).
 - `<`, `>`, `&` are NOT escaped (Go: `json.Encoder.SetEscapeHTML(false)`).
+- U+2028 and U+2029 ARE escaped, as `\u2028` and `\u2029`: Go's encoder always does, and
+  a raw one breaks JavaScript consumers of the output.
 - Two-space indent, `": "` after keys, keys in the order the schema lists them.
 - An empty list is `[]`, never `null` (Go: initialise slices).
 - Golden files end with one `\n`.
