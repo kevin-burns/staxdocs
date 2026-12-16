@@ -21,8 +21,8 @@ form with a fixed shape, so an agent can call them and parse the result without
 screen-scraping. The same lookups are also a local MCP server over stdio: `staxdocs mcp`
 ([setup](#use-from-an-mcp-client)).
 
-It keeps the docs in a local cache. Once the index is complete, a search uses only that cache.
-A page is fetched again only when it is read, and at most once a day
+It keeps the docs in a local cache. Once the index is complete, a search reads no page from the
+network. A page is fetched again only when it is read, and at most once a day
 ([details](#what-stays-local-and-what-goes-to-the-network)).
 
 Status: the first release is 0.1.0, released on 2026-12-16.
@@ -384,13 +384,14 @@ site's sitemap.
 
 | Command | Network use |
 |---|---|
-| `find`, with a complete index | None. It searches the local index only. |
+| `find`, with a complete index | It searches the local index only. No page is fetched. |
 | `find`, before the index is complete | It fetches up to 5 of the best-matching pages, and says on stderr that the index is partial. |
 | `get` and `section` | None if the stored page was retrieved today (UTC). Otherwise one conditional GET: if the page has not changed, the site answers 304 and the stored copy stays. |
 | `index` | It refreshes every page of the language, with conditional GETs. It runs only when you start it. |
+| Every command | The page list comes from the site's sitemap. A command reloads it when the stored list is older than 24 hours. If that fails, it uses the stored list and says so on stderr. |
 
 Nothing runs in the background. There is no timer and no daemon. So a search is fast and works
-offline, the site sees one request per page read per day at most, and the `retrieved` date of
+offline (with the stored page list, if the sitemap cannot be reached), the site sees one request per page read per day at most, and the `retrieved` date of
 a `section` result is the date of the copy that the agent read.
 
 `index` fetches every page of the language you ask for. Run it again to refresh the cache.
