@@ -3,18 +3,18 @@
 Dies ist eine Kurzfassung. Die vollständige und maßgebliche Beschreibung steht in der
 [englischen README](README.md).
 
-staxdocs ist ein **inoffizielles** Kommandozeilenwerkzeug, das die STACKIT-Produktdokumentation
+staxdocs ist ein **inoffizielles** Befehlszeilenprogramm (CLI), das die STACKIT-Produktdokumentation
 auf [docs.stackit.cloud](https://docs.stackit.cloud) auf Englisch und Deutsch durchsucht und
-liest. Der Autor steht in keiner Verbindung zu STACKIT, und STACKIT befürwortet dieses Werkzeug
+liest. Der Autor steht in keiner Verbindung zu STACKIT, und STACKIT unterstützt dieses Tool
 nicht.
 
 ## Was staxdocs macht
 
 staxdocs richtet sich an einen KI-Agenten und an die Person, die mit ihm arbeitet. Der Agent
 findet den Abschnitt der Dokumentation, der die Frage beantwortet, liest diesen Abschnitt und
-gibt ihn als Quelle an: die URL des Abschnitts mit ihrem `#anker`, das Datum der letzten
+gibt ihn als Quelle an: Die URL des Abschnitts mit ihrem `#anker`, das Datum der letzten
 Änderung der Seite und das Datum, an dem staxdocs die Seite abgerufen hat. Die Person öffnet
-den Link und prüft die Antwort anhand der Seite, oder sie sieht sich dort ein Diagramm an.
+den Link und prüft die Antwort anhand der Seite oder sie sieht sich dort ein Diagramm an.
 
 - `find` durchsucht alle Seiten und sortiert die Abschnitte nach Relevanz.
 - `get` zeigt die Gliederung einer Seite.
