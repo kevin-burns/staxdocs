@@ -21,6 +21,10 @@ form with a fixed shape, so an agent can call them and parse the result without
 screen-scraping. The same lookups are also a local MCP server over stdio: `staxdocs mcp`
 ([setup](#use-from-an-mcp-client)).
 
+It keeps the docs in a local cache. Once the index is complete, a search uses only that cache.
+A page is fetched again only when it is read, and at most once a day
+([details](#what-stays-local-and-what-goes-to-the-network)).
+
 Status: the first release is 0.1.0, released on 2026-12-16.
 
 ![staxdocs finding a section, printing a page outline, then one section](docs/img/demo.gif)
@@ -304,6 +308,35 @@ client. Read the documentation of your client to find it.
 {"mcpServers":{"staxdocs":{"command":"staxdocs","args":["mcp"]}}}
 ```
 
+### Examples for three clients
+
+Checked on 2026-12-16. Clients change their settings; if a path does not exist, read the
+client's own documentation.
+
+**Claude Desktop.** Open **Settings > Developer > Edit Config**. That opens
+`claude_desktop_config.json`, or creates it:
+
+- macOS: `~/Library/Application Support/Claude/claude_desktop_config.json`
+- Windows: `%APPDATA%\Claude\claude_desktop_config.json`
+
+Add the entry above to `mcpServers`. Then quit Claude Desktop completely and start it again.
+Source: [MCP quickstart for users](https://modelcontextprotocol.io/quickstart/user).
+
+**Cursor.** Add the entry above to `~/.cursor/mcp.json` for all projects, or to
+`.cursor/mcp.json` in one project. The file uses the same `mcpServers` key.
+
+**VS Code** (GitHub Copilot). The simplest way is the Command Palette: run **MCP: Add
+Server**, choose **Command (stdio)**, and enter `staxdocs mcp`. To write the file yourself, use
+`~/.copilot/mcp-config.json` for all workspaces, or `.mcp.json` at the root of one workspace:
+
+```json
+{"mcpServers":{"staxdocs":{"type":"stdio","command":"staxdocs","args":["mcp"]}}}
+```
+
+VS Code also reads the older `.vscode/mcp.json`. That file uses the key `servers`, not
+`mcpServers`, and VS Code marks that format as deprecated. Source:
+[MCP servers in VS Code](https://code.visualstudio.com/docs/copilot/customization/mcp-servers).
+
 Some clients have a command for this. For example, Claude Code adds the server with this
 command:
 
@@ -336,6 +369,19 @@ What the server does:
 staxdocs does not host anything and does not ship any docs content. Every user's staxdocs
 crawls docs.stackit.cloud itself and keeps the pages in a local cache. The catalogue of pages comes from the
 site's sitemap.
+
+### What stays local and what goes to the network
+
+| Command | Network use |
+|---|---|
+| `find`, with a complete index | None. It searches the local index only. |
+| `find`, before the index is complete | It fetches up to 5 of the best-matching pages, and says on stderr that the index is partial. |
+| `get` and `section` | None if the stored page was retrieved today (UTC). Otherwise one conditional GET: if the page has not changed, the site answers 304 and the stored copy stays. |
+| `index` | It refreshes every page of the language, with conditional GETs. It runs only when you start it. |
+
+Nothing runs in the background. There is no timer and no daemon. So a search is fast and works
+offline, the site sees one request per page read per day at most, and the `retrieved` date of
+a `section` result is the date of the copy that the agent read.
 
 `index` fetches every page of the language you ask for. Run it again to refresh the cache.
 A refresh sends conditional GETs, so a page that has not changed comes back as 304 and the
