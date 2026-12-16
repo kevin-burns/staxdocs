@@ -4,31 +4,33 @@ Dies ist eine Kurzfassung. Die vollständige und maßgebliche Beschreibung steht
 [englischen README](README.md).
 
 staxdocs ist ein **inoffizielles** Kommandozeilenwerkzeug, das die STACKIT-Produktdokumentation
-auf [docs.stackit.cloud](https://docs.stackit.cloud) durchsucht und liest, auf Englisch und auf
-Deutsch. Der Autor ist nicht mit STACKIT verbunden. STACKIT unterstützt dieses Werkzeug nicht.
+auf [docs.stackit.cloud](https://docs.stackit.cloud) auf Englisch und Deutsch durchsucht und
+liest. Der Autor steht in keiner Verbindung zu STACKIT, und STACKIT befürwortet dieses Werkzeug
+nicht.
 
-## Was es tut
+## Was staxdocs macht
 
-staxdocs ist für einen KI-Agenten und die Person, die mit ihm arbeitet. Der Agent findet den
-Abschnitt der Dokumentation, der eine Frage beantwortet, liest diesen Abschnitt und zitiert
-ihn: die URL des Abschnitts mit ihrem `#anker`, das Datum der letzten Änderung der Seite und
-das Datum, an dem staxdocs die Seite abgerufen hat. Die Person öffnet den Link und prüft die
-Antwort an der Seite, oder sie sieht sich dort ein Diagramm an.
+staxdocs richtet sich an einen KI-Agenten und an die Person, die mit ihm arbeitet. Der Agent
+findet den Abschnitt der Dokumentation, der die Frage beantwortet, liest diesen Abschnitt und
+gibt ihn als Quelle an: die URL des Abschnitts mit ihrem `#anker`, das Datum der letzten
+Änderung der Seite und das Datum, an dem staxdocs die Seite abgerufen hat. Die Person öffnet
+den Link und prüft die Antwort anhand der Seite, oder sie sieht sich dort ein Diagramm an.
 
-- `find` ordnet Abschnitte aus allen Seiten nach Relevanz.
+- `find` durchsucht alle Seiten und sortiert die Abschnitte nach Relevanz.
 - `get` zeigt die Gliederung einer Seite.
-- `section` gibt einen Abschnitt als Markdown aus.
+- `section` gibt einen Abschnitt samt Unterabschnitten als Markdown aus.
 - `index` baut den lokalen Index auf oder aktualisiert ihn.
-- `--json` gibt JSON mit einer festen Struktur aus, damit ein Agent das Ergebnis lesen kann.
+- `--json` gibt JSON mit einer festen Struktur aus, damit ein Agent das Ergebnis
+  direkt auswerten kann.
 - `staxdocs mcp` stellt `find`, `get` und `section` als MCP-Server über stdio bereit. Er
   funktioniert mit jedem MCP-Client und jedem Modell, das Tool-Aufrufe unterstützt.
 
-Jede Person crawlt die Dokumentation auf ihrem eigenen Rechner. staxdocs verteilt keine
-Inhalte der Dokumentation und betreibt keinen Server.
+Jede staxdocs-Installation crawlt die Dokumentation selbst, auf dem eigenen Rechner. staxdocs
+hostet nichts und gibt keine Inhalte der Dokumentation weiter.
 
 ## Installation
 
-Mit Homebrew, auf macOS oder Linux:
+Mit Homebrew unter macOS oder Linux:
 
 ```
 brew install kevin-burns/tap/staxdocs
@@ -45,13 +47,13 @@ Unter Windows: `go install` oder das Archiv von der
 
 ## Verwendung
 
-1. Den Index für beide Sprachen aufbauen. Am 2026-12-15 dauerte das 41 s:
+1. Den Index für beide Sprachen aufbauen (am 2026-12-15 dauerte das 41 s):
 
    ```
    staxdocs index --all
    ```
 
-2. Mit `--lang de` auf Deutsch suchen und lesen. Ohne `--lang` gilt Englisch.
+2. Mit `--lang de` auf Deutsch suchen und lesen. Ohne `--lang` ist Englisch voreingestellt.
 
 3. Für einen MCP-Client diesen Eintrag zur Liste der MCP-Server hinzufügen:
 
@@ -65,7 +67,8 @@ Unter Windows: `go install` oder das Archiv von der
 ## Beispiel: finden, lesen, zitieren
 
 Eine Person fragt einen Agenten: „Repliziert STACKIT Block Storage meine Volumes zwischen
-Verfügbarkeitszonen?“ Die Ausgaben unten sind echt, gekürzt mit `jq`.
+Verfügbarkeitszonen?“ Die folgenden Ausgaben
+stammen aus einem echten Lauf und sind mit `jq` gekürzt.
 
 1. Der Agent sucht den passenden Abschnitt:
 
@@ -78,7 +81,7 @@ Verfügbarkeitszonen?“ Die Ausgaben unten sind echt, gekürzt mit `jq`.
    }
    ```
 
-2. Der Agent liest den Abschnitt. Das Ergebnis enthält beide Daten:
+2. Der Agent liest den Abschnitt. Das Ergebnis enthält beide Datumsangaben:
 
    ```
    $ staxdocs section --json --lang de \
@@ -92,32 +95,34 @@ Verfügbarkeitszonen?“ Die Ausgaben unten sind echt, gekürzt mit `jq`.
    }
    ```
 
-   Das Markdown des Abschnitts enthält den Text der Seite und am Ende das Diagramm als Bild
-   mit absoluter URL.
+   Das Markdown des Abschnitts enthält den Text der Seite und am Ende das Diagramm als
+   Markdown-Bild mit absoluter URL.
 
-3. Der Agent antwortet aus diesem Text und nennt die Quelle. Die folgende Antwort ist ein
-   Beispiel dafür, was ein Agent schreibt. Sie ist keine Ausgabe von staxdocs:
+3. Der Agent stützt seine Antwort auf diesen Text und nennt die Quelle. Die folgende Antwort
+   zeigt beispielhaft, was ein Agent schreibt; sie stammt nicht von staxdocs:
 
    > Das hängt vom Speichertyp ab. Zwischen den Single-AZ-Speichersystemen („Block Storage
    > AZ“) findet keine Replikation statt. Die Metro-Systeme („Block Storage Metro“ und „Backup
-   > Storage Metro“) sind jeweils über verschiedene AZs gespannt. Die Seite zeigt diesen
-   > Aufbau für Region 1 in einem Diagramm.
+   > Storage Metro“) sind jeweils über verschiedene AZs gespannt. Die Sicherungen liegen auf
+   > einem Speichersystem, das physisch vom regulären Block Storage getrennt ist. Die Seite
+   > zeigt diesen Aufbau für Region 1 in einem Diagramm.
    >
    > Quelle: https://docs.stackit.cloud/de/products/storage/block-storage/basics/regions-and-availability-zones/#block-storage-regionen-und-azs
    > (Seite zuletzt geändert am 2026-04-02, abgerufen am 2026-12-16). Diagramm:
    > https://docs.stackit.cloud/_astro/image2021-3-4_20-26-17.D5BebKBj_2kXduG.webp
 
-staxdocs prüft nicht, was der Agent schreibt. Es gibt dem Agenten den genauen Text und seine
-Quelle, damit die Person prüfen kann.
+staxdocs prüft nicht, was der Agent schreibt. Es gibt dem Agenten den genauen Text und die
+Quelle dazu, damit die Person die Antwort prüfen kann.
 
-## Grenzen auf Deutsch
+## Grenzen der deutschen Suche
 
 Gemessen am 2026-12-15:
 
-- Die Suche ist auf Deutsch schwächer als auf Englisch. Auf einem eigenen Testsatz von 46
-  Anfragen ist hit@1 auf Englisch 0,91 und auf Deutsch 0,64. Der Testsatz ist klein.
+- Die Suche ist auf Deutsch schwächer als auf Englisch. Auf einem selbst erstellten Testset von
+  46 Anfragen (35 englische, 11 deutsche) liegt hit@1 auf Englisch bei 0,91 und auf Deutsch bei
+  0,64. Das Testset ist klein; die Werte sind nur ein grober Anhaltspunkt.
 - 178 Seiten unter `/de/` enthalten englischen Text, weil die deutsche Fassung fehlt.
-- 29 deutsche URLs aus der Sitemap antworten mit 403.
+- 29 deutsche URLs aus der Sitemap liefern HTTP 403.
 - Wenn eine deutsche Suche nichts Passendes findet, kann der Agent dieselbe Frage auf Englisch
   stellen.
 
