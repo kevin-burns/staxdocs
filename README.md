@@ -37,6 +37,8 @@ So Context7 answers "how do I call X", and staxdocs answers "how does X work"
 
 ## How an agent uses it: find, read, cite
 
+![Find, read, cite: staxdocs find, then section with the page date and the diagram URL, then a citation built from the result](docs/img/cite.gif)
+
 A user asks an agent: "Does STACKIT Block Storage replicate my volumes between availability
 zones?" The agent answers in three steps. The output below is real. It comes from a full
 crawl of 2026-12-15, trimmed with `jq`.
@@ -117,8 +119,6 @@ What staxdocs does, and what it leaves to the agent:
   from the docs. They also tell it to say when it found nothing, instead of guessing.
 
 ## Install
-
-These commands work after the first release.
 
 With Homebrew, on macOS or Linux:
 
