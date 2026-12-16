@@ -144,15 +144,10 @@ On Windows, use `go install` or download the archive from the
 Each release has builds for macOS, Linux and Windows, on amd64 and arm64. The binary is a
 single static file, built with CGO off.
 
-The macOS binaries are not yet signed or notarised. Homebrew handles this: the cask removes
-the quarantine flag after install. If you download the archive in a browser instead, macOS
-Gatekeeper blocks the binary the first time it runs. To allow it, remove the flag:
-
-```
-xattr -d com.apple.quarantine staxdocs
-```
-
-Or allow it in **System Settings > Privacy & Security** after the first blocked run.
+From 0.1.1, the macOS binaries are signed with a Developer ID certificate and notarised by
+Apple, so macOS runs them without a warning, also from a browser download. On the first run,
+macOS checks the notarisation online. Version 0.1.0 is not signed: to run it from a browser
+download, remove the quarantine flag with `xattr -d com.apple.quarantine staxdocs`.
 
 Check the install:
 
