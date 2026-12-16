@@ -25,8 +25,8 @@ den Link und prüft die Antwort anhand der Seite oder sie sieht sich dort ein Di
 - `staxdocs mcp` stellt `find`, `get` und `section` als MCP-Server über stdio bereit. Er
   funktioniert mit jedem MCP-Client und jedem Modell, das Tool-Aufrufe unterstützt.
 
-Jede staxdocs-Installation crawlt die Dokumentation selbst, auf dem eigenen Rechner. staxdocs
-hostet nichts und gibt keine Inhalte der Dokumentation weiter.
+Jede staxdocs-Installation lädt die Dokumentation selbst herunter und baut daraus einen lokalen
+Index. staxdocs hostet nichts und gibt keine Inhalte der Dokumentation weiter.
 
 ## Installation
 
