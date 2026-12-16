@@ -68,8 +68,19 @@ Tested 2026-12-15 with a snapshot build (`goreleaser release --snapshot --clean
 ## macOS: unsigned binary
 
 The binary is not signed or notarised, and Homebrew quarantines cask downloads. The cask has
-a `postflight` step (`hooks.post.install` in `.goreleaser.yaml`) that removes the quarantine
-attribute from the installed binary. Not yet tested on a real install: test it in step 8.
+a `postflight_steps` block (`custom_block` in `.goreleaser.yaml`) that removes the quarantine
+attribute from the installed binary. Homebrew 7 deprecates the older `postflight` block, and
+GoReleaser has no option for `postflight_steps`.
+
+Tested 2026-12-16 with v0.1.0 and Homebrew 7.0.21:
+
+- macOS arm64: Homebrew copies the quarantine flag onto the install, the step removes it, and
+  `staxdocs --version` runs.
+- Linux arm64 and amd64, in fresh `homebrew/brew` containers, from the real release URL: the
+  cask installs and `staxdocs --version` runs. The step does not run on Linux.
+
+GoReleaser writes `custom_block` at the top of the cask, so `brew style` reports the stanza
+order. `brew style --fix` corrects it.
 
 ## Steps for Kevin
 
@@ -86,7 +97,8 @@ attribute from the installed binary. Not yet tested on a real install: test it i
    build does not have the checksums of the release archives. Start from
    `dist/homebrew/Casks/staxdocs.rb` of a snapshot. Set `version` to `X.Y.Z`. Copy each
    `sha256` from `checksums.txt` of the published release. Put the file in `Casks/` of the
-   tap. Commit and push.
+   tap. Run `brew style --fix` on the file. Open a pull request on the tap: its `main`
+   only takes pull requests.
 8. Install on a clean machine. Run `brew install kevin-burns/tap/staxdocs`. Run
    `staxdocs --version`. On macOS, also run `staxdocs find bucket` once: macOS must not block
    the binary.
