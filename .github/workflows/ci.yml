@@ -12,10 +12,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # macOS is off while the repo is private: its hosted macOS jobs queued and never got a
-        # runner (2026-12-15), while public repos on the same account ran macos-latest. Put it
-        # back when the repo goes public. macOS is covered locally by prek before each commit.
-        os: [ubuntu-latest, windows-latest]
+        # macOS was off while the repo was private: its hosted macOS jobs queued and never got
+        # a runner (2026-12-15). Back on once the repo is public.
+        os: [ubuntu-latest, macos-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
