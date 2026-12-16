@@ -33,9 +33,9 @@ Holder can create one.
    avoids.
 
 2. Create the certificate. In [Certificates, Identifiers & Profiles](https://developer.apple.com/account/resources/certificates/list):
-   select Certificates, then the add button (+). Under Software, select Developer ID, then
-   Continue. Select Developer ID Application. Choose the `.certSigningRequest` file, then
-   Continue, then Download. Do not double-click the downloaded `.cer`: that installs it in
+   select Certificates, then the add button (+). Under Software, select Developer ID
+   Application (not Developer ID Installer), then Continue. Choose the `.certSigningRequest`
+   file, then Continue, then Download. Do not double-click the downloaded `.cer`: that installs it in
    the keychain.
 
 3. Make the `.p12` from the key and the certificate. Choose a strong password:
