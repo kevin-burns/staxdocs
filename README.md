@@ -21,8 +21,9 @@ form with a fixed shape, so an agent can call them and parse the result without
 screen-scraping. The same lookups are also a local MCP server over stdio: `staxdocs mcp`
 ([setup](#use-from-an-mcp-client)).
 
-It keeps the docs in a local cache. A search uses only that cache. A page is fetched again only
-when it is read, and at most once a day ([details](#what-stays-local-and-what-goes-to-the-network)).
+It keeps the docs in a local cache. Once the index is complete, a search uses only that cache.
+A page is fetched again only when it is read, and at most once a day
+([details](#what-stays-local-and-what-goes-to-the-network)).
 
 Status: the first release is 0.1.0, released on 2026-12-16.
 

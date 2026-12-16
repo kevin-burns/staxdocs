@@ -28,6 +28,9 @@ den Link und prüft die Antwort anhand der Seite oder sie sieht sich dort ein Di
 Jede staxdocs-Installation lädt die Dokumentation selbst herunter und baut daraus einen lokalen
 Index. staxdocs hostet nichts und gibt keine Inhalte der Dokumentation weiter.
 
+Ist der Index vollständig, nutzt eine Suche nur ihn. Eine Seite wird erst dann erneut
+abgerufen, wenn sie gelesen wird, und höchstens einmal am Tag. Im Hintergrund läuft nichts.
+
 ## Installation
 
 Mit Homebrew unter macOS oder Linux:
