@@ -19,7 +19,7 @@ form with a fixed shape, so an agent can call them and parse the result without
 screen-scraping. The same lookups are also a local MCP server over stdio: `staxdocs mcp`
 ([setup](#use-from-an-mcp-client)).
 
-Status: no release yet. The first release is [VERSION], on [RELEASE DATE].
+Status: the first release is 0.1.0, released on 2026-12-16.
 
 ![staxdocs finding a section, printing a page outline, then one section](docs/img/demo.gif)
 

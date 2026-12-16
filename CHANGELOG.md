@@ -7,7 +7,9 @@ staxdocs is an unofficial tool. The author is not affiliated with STACKIT.
 
 ## [Unreleased]
 
-Nothing is released yet. The entries below list what the first release contains.
+## [0.1.0] - 2026-12-16
+
+The first release.
 
 ### Added
 
@@ -58,7 +60,7 @@ Nothing is released yet. The entries below list what the first release contains.
 - Builds for macOS, Linux and Windows on amd64 and arm64. Each build is a single static binary
   (CGO off).
 - A Python reference implementation in `python/` that shares the golden files with the Go
-  binary. [REMOVE THIS LINE IF `python/` IS RETIRED BEFORE THE RELEASE]
+  binary.
 
 ### Measured
 
@@ -75,3 +77,6 @@ Measured on 2026-12-15 on the live site:
 
 - Search within a page.
 - Diff.
+
+[Unreleased]: https://github.com/kevin-burns/staxdocs/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/kevin-burns/staxdocs/releases/tag/v0.1.0

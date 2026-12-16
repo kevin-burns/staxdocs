@@ -1,10 +1,10 @@
 # staxdocs, an unofficial tool that lets an agent cite the STACKIT docs
 
-Unofficial. I am not affiliated with STACKIT. Released [RELEASE DATE] as version [VERSION].
+Unofficial. I am not affiliated with STACKIT. Released 2026-12-16 as version 0.1.0.
 
 I built staxdocs so that an AI agent and the person who works with it get the right information from the STACKIT product docs, and can check it. The agent finds the section that answers a question, reads that section, and cites it: the section URL with its `#anchor`, the date the page was last updated, and the date staxdocs retrieved it. The person opens the link, checks the answer against the page, and sees any diagram there.
 
-staxdocs is a command-line tool and a local MCP server for docs.stackit.cloud, in English and German. It builds a local index of the docs on your machine. `find` ranks sections across all pages, `get` prints the outline of one page, and `section` prints one section as markdown. `find`, `get`, `section` and `index` can print JSON with a fixed shape, so an agent can read the result. `staxdocs mcp` serves `find`, `get` and `section` as tools on stdio. You can also use it yourself in a terminal. The licence is MIT. The code is at [LINK].
+staxdocs is a command-line tool and a local MCP server for docs.stackit.cloud, in English and German. It builds a local index of the docs on your machine. `find` ranks sections across all pages, `get` prints the outline of one page, and `section` prints one section as markdown. `find`, `get`, `section` and `index` can print JSON with a fixed shape, so an agent can read the result. `staxdocs mcp` serves `find`, `get` and `section` as tools on stdio. You can also use it yourself in a terminal. The licence is MIT. The code is at https://github.com/kevin-burns/staxdocs.
 
 ## Why it exists
 
@@ -139,7 +139,7 @@ The server has three read-only tools: `find`, `get` and `section`. They do the s
 
 ## Link
 
-[LINK]
+https://github.com/kevin-burns/staxdocs
 
 ---
 
@@ -155,8 +155,8 @@ Why: on 2026-12-15 I found no llms.txt and no docs MCP server on docs.stackit.cl
 
 Measured on 2026-12-15: a full index fetched 2,070 pages in 41 s. On my own 46-query eval set, English hit@1 is 0.91 and German is 0.64. The set is small.
 
-Each user crawls the docs locally. Nothing is hosted. MIT. Version [VERSION], [RELEASE DATE].
+Each user crawls the docs locally. Nothing is hosted. MIT. Version 0.1.0, 2026-12-16.
 
-[LINK]
+https://github.com/kevin-burns/staxdocs
 
 #STACKIT #MCP #AIAgents
