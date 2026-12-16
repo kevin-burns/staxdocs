@@ -7,6 +7,26 @@ staxdocs is an unofficial tool. The author is not affiliated with STACKIT.
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-16
+
+No change to the commands or their output.
+
+### Changed
+
+- The macOS binaries are signed with a Developer ID Application certificate and notarised by
+  Apple. The release job does this on Linux with GoReleaser's `notarize.macos`.
+  `packaging/macos-signing.md` gives the setup.
+- The Homebrew cask clears the quarantine flag with `postflight_steps`, which Homebrew 7
+  expects, and its description is under 80 characters.
+- The release job pins GoReleaser to v2.20.6.
+
+### Added
+
+- `README.de.md`, a short German summary with a German example.
+- A GIF of find, read, cite in the README.
+- The README says which commands use the network, and that nothing runs in the background.
+- MCP setup examples for Claude Desktop, Cursor and VS Code.
+
 ## [0.1.0] - 2026-12-16
 
 The first release.
@@ -78,5 +98,6 @@ Measured on 2026-12-15 on the live site:
 - Search within a page.
 - Diff.
 
-[Unreleased]: https://github.com/kevin-burns/staxdocs/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/kevin-burns/staxdocs/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/kevin-burns/staxdocs/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/kevin-burns/staxdocs/releases/tag/v0.1.0
