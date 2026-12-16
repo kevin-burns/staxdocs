@@ -6,6 +6,8 @@ staxdocs is an **unofficial** command-line tool that searches and reads the STAC
 documentation at [docs.stackit.cloud](https://docs.stackit.cloud), in English and German. The
 author is not affiliated with STACKIT, and STACKIT does not endorse this tool.
 
+Deutsch: [README.de.md](README.de.md) is a short summary in German, with a German example.
+
 staxdocs is for an AI agent and the person who works with it. The agent finds the section of
 the docs that answers a question, reads that section, and cites it: the section URL with its
 `#anchor`, the date the page was last updated, and the date staxdocs retrieved it. The person
