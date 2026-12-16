@@ -1,6 +1,9 @@
-# Demo recording
+# Demo recordings
 
-`demo.tape` records `docs/img/demo.gif`. [VHS](https://github.com/charmbracelet/vhs) plays the tape in a headless terminal. The recording shows four commands: `find`, `get`, `section` and `find --json` piped to `jq`. It runs against a complete local cache, so it makes no network request. The GIF is about 22 seconds long.
+There are two tapes. `demo.tape` shows the commands as a person uses them. `cite.tape` shows
+find, read, cite: the way an agent uses staxdocs. Both use the same cache and binary.
+
+`demo.tape` records `docs/img/demo.gif`. [VHS](https://github.com/charmbracelet/vhs) plays the tape in a headless terminal. The recording shows four commands: `find`, `get`, `section` and `find --json` piped to `jq`. It runs against a complete local cache. Its `section` command fetches that one page again unless the cache retrieved it today (UTC). The GIF is about 22 seconds long.
 
 The GIF shows a short extract of STACKIT documentation as `staxdocs` prints it. The tool does not redistribute docs content. Treat the GIF as a screenshot of tool output. Do not add more extracts than the demo needs.
 
@@ -37,3 +40,18 @@ Without `-coalesce`, ImageMagick returns partial frames. Those frames look blank
 - The cache holds the docs as of its crawl date. The ranking scores in the GIF change when the docs change or when the ranking changes. Re-record the GIF after such a change.
 - Keep the total length under 30 seconds. Change the `Sleep` lines to change the pause after each command.
 - Run the tape without the `Hide` lines only if you need to debug it.
+
+## The cite demo
+
+`cite.tape` records `docs/img/cite.gif`, about 30 seconds. It finds the Block Storage section
+from the README's worked example, reads it with `section --json`, prints the diagram URL from
+its markdown, and prints a citation built with `jq` from the `section` result.
+
+- The hidden block defines a shell function `staxdocs` that drops stderr, so the GIF shows
+  stdout only. Without it, the JSON Lines events print between the commands.
+- `section` fetches its page again unless the cache retrieved it today (UTC). So this tape
+  makes one network request when the cache is older than today, and the `retrieved` date in
+  the GIF is the recording date.
+- Run it the same way as `demo.tape`: `STAXDOCS_DEMO_BIN=/tmp/staxdocs-demo/bin
+  STAXDOCS_DEMO_CACHE=/tmp/staxdocs-demo/cache vhs demo/cite.tape`.
+- Check the last frame: it shows the citation with both dates.
