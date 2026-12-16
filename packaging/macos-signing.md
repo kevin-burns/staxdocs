@@ -45,10 +45,13 @@ Holder can create one.
         openssl pkcs12 -export -inkey cli-tools-ci.key -in cli-tools-ci.pem \
           -name "cli-tools-ci" -out cli-tools-ci.p12
 
-4. Create the notarisation key. In [App Store Connect](https://appstoreconnect.apple.com/access/integrations/api),
-   go to Users and Access > Integrations > App Store Connect API. Add a team key named
-   `cli-tools-notary` with the Developer role. Download the `.p8` (Apple offers it once).
-   Note the Key ID and the Issuer ID.
+4. Create the notarisation key. It must be a Team key: Apple says individual keys cannot use
+   notarytool. In [App Store Connect](https://appstoreconnect.apple.com/access/integrations/api),
+   go to Users and Access > Integrations > App Store Connect API. If the page shows only
+   Request Access, the team has not turned on the API yet: click it first (Account Holder).
+   Then, on the Team Keys tab, select Generate API Key, name it `cli-tools-notary` and give it
+   the Developer role. Download the `.p8` (Apple offers it once). Note the Key ID and the
+   Issuer ID.
 
 5. Store the five secrets in each repository that signs:
 
