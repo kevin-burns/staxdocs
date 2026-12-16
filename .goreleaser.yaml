@@ -39,6 +39,27 @@ archives:
       - CHANGELOG*
       - THIRD_PARTY_LICENSES
 
+# Sign and notarise the macOS binaries, before they are archived. Off until the
+# MACOS_SIGN_P12 secret exists, so a release without the secrets builds as before.
+# Works on the Linux runner. The certificate is a CI-only Developer ID Application
+# certificate, not the one in the author's keychain; the notary key is a dedicated
+# App Store Connect API key. Certificate and key are base64 contents.
+# A bare binary in a .tar.gz cannot carry a stapled ticket: macOS checks online on
+# first run.
+notarize:
+  macos:
+    - enabled: '{{ isEnvSet "MACOS_SIGN_P12" }}'
+      ids: [staxdocs]
+      sign:
+        certificate: "{{ .Env.MACOS_SIGN_P12 }}"
+        password: "{{ .Env.MACOS_SIGN_PASSWORD }}"
+      notarize:
+        issuer_id: "{{ .Env.MACOS_NOTARY_ISSUER_ID }}"
+        key_id: "{{ .Env.MACOS_NOTARY_KEY_ID }}"
+        key: "{{ .Env.MACOS_NOTARY_KEY }}"
+        wait: true
+        timeout: 20m # the maximum GoReleaser allows
+
 checksum:
   name_template: "checksums.txt"
   algorithm: sha256
