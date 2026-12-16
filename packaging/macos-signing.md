@@ -70,10 +70,18 @@ On a Mac, from the downloaded archive:
 
     codesign -dv --verbose=2 staxdocs
 
-The first `Authority=` line must start with `Developer ID Application`. Then run the binary from
-an archive downloaded in a browser, so that it carries the quarantine flag. macOS must run it
-without a warning. The exact `spctl` output for a command-line binary is to be recorded with
-the first signed release.
+The first `Authority=` line must start with `Developer ID Application`. Then:
+
+    spctl -a -vv -t install staxdocs
+
+It must print `accepted` and `source=Notarized Developer ID`. With `-t execute`, `spctl`
+rejects any command-line binary ("the code is valid but does not seem to be an app"), so use
+`-t install`. Last, run the binary with the quarantine flag set, as a browser sets it. macOS
+must run it without a warning.
+
+Recorded with v0.1.1 on 2026-12-16: both darwin binaries were notarised in about 22 seconds
+each; `spctl -t install` accepted them as Notarized Developer ID (v0.1.0: rejected); a
+quarantined copy ran.
 
 A bare binary in a `.tar.gz` cannot carry a stapled ticket. macOS checks the notarisation
 online on the first run.
