@@ -12,7 +12,7 @@ nicht.
 
 staxdocs richtet sich an einen KI-Agenten und an die Person, die mit ihm arbeitet. Der Agent
 findet den Abschnitt der Dokumentation, der die Frage beantwortet, liest diesen Abschnitt und
-gibt ihn als Quelle an: Die URL des Abschnitts mit ihrem `#anker`, das Datum der letzten
+gibt ihn als Quelle an: die URL des Abschnitts mit ihrem `#anker`, das Datum der letzten
 Änderung der Seite und das Datum, an dem staxdocs die Seite abgerufen hat. Die Person öffnet
 den Link und prüft die Antwort anhand der Seite oder sie sieht sich dort ein Diagramm an.
 
