@@ -64,5 +64,5 @@ A bug in the redirect rule, the robots.txt rule or the cache path check is also 
 
 ## Supported versions
 
-The author fixes security problems in the latest release, 0.1.0. The author does not
+The author fixes security problems in the latest release, 0.1.1. The author does not
 support older versions.
