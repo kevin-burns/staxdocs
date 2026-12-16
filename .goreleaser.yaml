@@ -58,20 +58,27 @@ homebrew_casks:
   - name: staxdocs
     directory: Casks
     homepage: https://github.com/kevin-burns/staxdocs
-    description: "Unofficial CLI and MCP server to search and read the STACKIT product docs (EN and DE), with JSON output for agents"
+    # brew style limits a cask desc to 80 characters.
+    description: "Unofficial CLI and MCP server for the STACKIT product docs (EN and DE)"
     binaries:
       - staxdocs
     repository:
       owner: kevin-burns
       name: homebrew-tap
     # The binary is not signed or notarised, and Homebrew quarantines cask downloads, so
-    # macOS would refuse to run it. Clear the quarantine flag after install.
-    hooks:
-      post:
-        install: |
-          if OS.mac?
-            system_command "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "#{staged_path}/staxdocs"]
-          end
+    # macOS would refuse to run it. Clear the quarantine flag after install. Homebrew 7
+    # deprecates the postflight block that hooks.post.install writes, and GoReleaser has no
+    # option for postflight_steps, so the step goes in custom_block.
+    custom_block: |
+      postflight_steps do
+        on_macos do
+          run "/usr/bin/xattr",
+              args:           ["-d", "com.apple.quarantine", "staxdocs"],
+              chdir:          ".",
+              writable_paths: ["staxdocs"],
+              must_succeed:   false
+        end
+      end
     skip_upload: true
 
 changelog:
