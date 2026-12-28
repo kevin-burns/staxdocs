@@ -7,6 +7,21 @@ staxdocs is an unofficial tool. The author is not affiliated with STACKIT.
 
 ## [Unreleased]
 
+No change to the commands or their output.
+
+### Changed
+
+- Updated the indirect Go dependencies, among them `golang.org/x/oauth2` 0.38.0 and
+  `golang.org/x/sync` 0.25.0.
+- The release job pins GoReleaser to v2.20.7. The cask it writes is the same as with v2.20.6.
+- CI uses golangci-lint-action v10, setup-uv v10 and gosec v2.31.0. The ruff pre-commit
+  hook is v0.17.8.
+
+### Added
+
+- `.github/dependabot.yml`: a weekly check of the Go modules, GitHub Actions, the Python
+  reference and the pre-commit hooks.
+
 ## [0.1.1] - 2026-12-16
 
 No change to the commands or their output.

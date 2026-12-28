@@ -55,7 +55,7 @@ repos:
 
   # ---- Python stage (reference implementation) ----
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.17.7
+    rev: v0.17.8
     hooks:
       # Configuration lives in ruff.toml only, so the hook and CI cannot disagree.
       - id: ruff-check
@@ -121,7 +121,7 @@ repos:
       # in a commit that bumps this line, not in an unrelated one.
       - id: gosec
         name: gosec (Go SAST)
-        entry: go run github.com/securego/gosec/v2/cmd/gosec@v2.30.0 -quiet ./...
+        entry: go run github.com/securego/gosec/v2/cmd/gosec@v2.31.0 -quiet ./...
         language: system
         types: [go]
         pass_filenames: false

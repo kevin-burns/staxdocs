@@ -29,13 +29,13 @@ jobs:
         run: go test -race ./...
       - name: golangci-lint
         if: matrix.os == 'ubuntu-latest'
-        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9
+        uses: golangci/golangci-lint-action@7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6 # v10
         with:
           version: v2.16.0
       # No -exclude flags: findings are fixed in code, never suppressed.
       - name: gosec
         if: matrix.os == 'ubuntu-latest'
-        run: go run github.com/securego/gosec/v2/cmd/gosec@v2.30.0 -quiet ./...
+        run: go run github.com/securego/gosec/v2/cmd/gosec@v2.31.0 -quiet ./...
       - name: govulncheck
         if: matrix.os == 'ubuntu-latest'
         run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
@@ -45,7 +45,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10
       - name: pytest
         working-directory: python
         run: uv run --frozen pytest
