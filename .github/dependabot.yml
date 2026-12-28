@@ -1,0 +1,46 @@
+# Dependabot opens a pull request when a dependency has a new version. Each ecosystem is
+# checked once a week, and minor and patch updates come in one grouped pull request so
+# they can be reviewed together. A major update comes in its own pull request.
+#
+# Dependabot does not see these pins. Update them by hand:
+# - golangci-lint `version:` in ci.yml, and the golangci-lint rev in
+#   .pre-commit-config.yaml (keep the two the same)
+# - the `go run ...@vX.Y.Z` tools in ci.yml and .pre-commit-config.yaml (gosec,
+#   govulncheck)
+# - GoReleaser `version:` in release.yml. Before you change it, run
+#   `goreleaser release --snapshot --clean` with the old and the new version and compare
+#   the two dist/homebrew/Casks/staxdocs.rb files. Only the sha256 lines may differ.
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      go-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions-minor-patch:
+        update-types: [minor, patch]
+
+  # The Python reference implementation (python/uv.lock).
+  - package-ecosystem: uv
+    directory: /python
+    schedule:
+      interval: weekly
+    groups:
+      python-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: pre-commit
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      pre-commit-minor-patch:
+        update-types: [minor, patch]
