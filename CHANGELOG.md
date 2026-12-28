@@ -22,6 +22,11 @@ No change to the commands or their output.
 - `.github/dependabot.yml`: a weekly check of the Go modules, GitHub Actions, the Python
   reference and the pre-commit hooks.
 
+### Removed
+
+- The Homebrew cask no longer clears the quarantine flag. The macOS binaries are signed and
+  notarised from 0.1.1, so macOS runs them with the flag set.
+
 ## [0.1.1] - 2026-12-16
 
 No change to the commands or their output.

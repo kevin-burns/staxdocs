@@ -65,22 +65,20 @@ Tested 2026-12-15 with a snapshot build (`goreleaser release --snapshot --clean
   `/home/linuxbrew/.linuxbrew/bin/staxdocs`, and `staxdocs --version` ran.
 - Not tested: linux/arm64, and an install from the real release URL.
 
-## macOS: unsigned binary
+## macOS: quarantine
 
-The binary is not signed or notarised, and Homebrew quarantines cask downloads. The cask has
-a `postflight_steps` block (`custom_block` in `.goreleaser.yaml`) that removes the quarantine
-attribute from the installed binary. Homebrew 7 deprecates the older `postflight` block, and
-GoReleaser has no option for `postflight_steps`.
+Homebrew quarantines cask downloads. From 0.1.1 the macOS binaries are signed and notarised
+(`packaging/macos-signing.md`), so macOS runs them with the quarantine flag set, and the cask
+has no step for it.
 
-Tested 2026-12-16 with v0.1.0 and Homebrew 7.0.21:
+Up to 0.1.1, the cask had a `postflight_steps` block (`custom_block` in `.goreleaser.yaml`)
+that removed the quarantine flag. It was needed for 0.1.0, which is not signed. Tested
+2026-12-16 with v0.1.0 and Homebrew 7.0.21:
 
 - macOS arm64: Homebrew copies the quarantine flag onto the install, the step removes it, and
   `staxdocs --version` runs.
 - Linux arm64 and amd64, in fresh `homebrew/brew` containers, from the real release URL: the
   cask installs and `staxdocs --version` runs. The step does not run on Linux.
-
-GoReleaser writes `custom_block` at the top of the cask, so `brew style` reports the stanza
-order. `brew style --fix` corrects it.
 
 ## Steps for Kevin
 
